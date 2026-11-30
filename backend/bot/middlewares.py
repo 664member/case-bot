@@ -110,6 +110,20 @@ class SubscriptionGateMiddleware(BaseMiddleware):
         if await self._is_subscribed(user.id):
             return await handler(event, data)
 
+        # Не пишем в группы — только в ЛС
+        if isinstance(event, Message) and event.chat.type != "private":
+            return None
+        if isinstance(event, CallbackQuery) and event.message and event.message.chat.type != "private":
+            await event.answer("🔒 Сначала подпишитесь на канал", show_alert=True)
+            return None
+
+        # Не пишем в группы — только в ЛС
+        if isinstance(event, Message) and event.chat.type != "private":
+            return None
+        if isinstance(event, CallbackQuery) and event.message and event.message.chat.type != "private":
+            await event.answer("🔒 Сначала подпишитесь на канал", show_alert=True)
+            return None
+
         text = (
             "🔒 Для использования бота подпишитесь на наш канал.\n\n"
             "После подписки нажмите «✅ Проверить»."

@@ -43,11 +43,15 @@ async def open_case(session: AsyncSession, user_id: int, season_id: int, case_id
     if not case:
         raise CaseError("Кейс не найден или неактивен")
 
-        # Проверка подписки для лимитированных кейсов
+    # Проверка реферала для лимитированных кейсов
     if case.is_limited:
-        from services.tournament_service import _is_subscribed
-        if not await _is_subscribed(user_id):
-            raise CaseError("🔒 Для открытия этого кейса нужна подписка на канал.")
+        from sqlalchemy import func as sqlfunc
+        from db.models import User
+        invited_count = (await session.execute(
+            select(sqlfunc.count(User.id)).where(User.referred_by == user_id)
+        )).scalar_one()
+        if invited_count < 1:
+            raise CaseError("🔒 Для открытия этого кейса нужно пригласить хотя бы одного друга.")
     # Лимитированный кейс — проверка через Redis
     r = None
     if case.is_limited and case.limit_attempts > 0:

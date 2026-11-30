@@ -223,12 +223,10 @@ export default function CaseDetailPage() {
             <div className="text-zinc-200 text-sm mb-6">{errorModal}</div>
             <div className="flex flex-col gap-2">
               <a
-                href={process.env.NEXT_PUBLIC_CHANNEL_LINK || "https://t.me/"}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/tasks"
                 className="w-full block bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg py-2.5 font-bold text-sm text-white active:scale-95 transition-transform"
               >
-                📢 Подписаться
+                👥 Перейти к заданиям
               </a>
               <button
                 onClick={() => setErrorModal(null)}

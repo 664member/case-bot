@@ -125,3 +125,16 @@ def limited_case_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="✅ Да, лимитированный", callback_data="newcase:limited_yes")],
         [InlineKeyboardButton(text="❌ Нет, обычный", callback_data="newcase:limited_no")],
     ])
+
+def cases_sort_keyboard(current: str) -> InlineKeyboardMarkup:
+    options = [
+        ("id_desc", "📥 Новые сверху"),
+        ("id_asc", "📤 Старые сверху"),
+        ("price_asc", "💰 От дешёвых к дорогим"),
+        ("price_desc", "💎 От дорогих к дешёвым"),
+    ]
+    rows = []
+    for key, label in options:
+        prefix = "✅ " if key == current else ""
+        rows.append([InlineKeyboardButton(text=prefix + label, callback_data=f"sort:set:{key}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)

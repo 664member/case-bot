@@ -30,7 +30,7 @@ from bot.keyboards import (
     items_keyboard, confirm_keyboard, rarity_keyboard, rarity_keyboard_for_item,
     edit_case_keyboard, item_list_keyboard, item_menu_keyboard, item_delete_confirm_keyboard,
     edit_tour_keyboard, activity_config_keyboard, RARITIES,
-    limited_case_keyboard,
+    limited_case_keyboard, cases_sort_keyboard,
 )
 from services.activity_service import (
     reward_comment, reward_subscription, reward_referral,
@@ -184,7 +184,8 @@ async def cmd_help(message: Message):
             "<code>/newcase</code> — создать кейс\n"
             "<code>/editcase ID</code> — редактировать кейс (имя, цена, картинка, предметы, статус)\n"
             "<code>/setcaseimage ID</code> — установить картинку кейса\n"
-            "<code>/setitemimage ID</code> — установить картинку предмета\n\n"
+            "<code>/setitemimage ID</code> — установить картинку предмета\n"
+            "<code>/sort</code> — сортировка кейсов в Mini App (admin)\n\n"
             "<b>Турниры</b>\n"
             "<code>/newtour ТИП ЧАСЫ TOP MIN \"ИМЯ\" НАГРАДЫ_JSON</code> — создать шаблон\n"
             "   ТИП: daily | weekly | monthly | custom\n"
@@ -236,8 +237,15 @@ async def cmd_help(message: Message):
 @router.callback_query(F.data == "check_sub")
 async def on_check_sub(callback: CallbackQuery):
     from bot.middlewares import SubscriptionGateMiddleware
+    from redis.asyncio import Redis
+    from config import REDIS_URL
     mw = SubscriptionGateMiddleware()
     if await mw._is_subscribed(callback.from_user.id):
+        # Обновляем кэш, чтобы Mini App сразу увидел подписку
+        r = Redis.from_url(REDIS_URL)
+        await r.set(f"sub_check:{callback.from_user.id}", "1", ex=30)
+        await r.close()
+        
         await callback.answer("✅ Подписка подтверждена!")
         await callback.bot.send_message(
             chat_id=callback.from_user.id,
@@ -506,8 +514,15 @@ async def cmd_cases(message: Message):
             await message.answer("Нет активного сезона")
             return
 
+        order_map = {
+            "id_desc": Case.id.desc(),
+            "id_asc": Case.id.asc(),
+            "price_asc": Case.price_points.asc(),
+            "price_desc": Case.price_points.desc(),
+        }
+        order_by = order_map.get(season.cases_sort, Case.id.desc())
         cases = (await session.execute(
-            select(Case).where(Case.season_id == season.id).order_by(Case.id)
+            select(Case).where(Case.season_id == season.id).order_by(order_by)
         )).scalars().all()
 
         if not cases:
@@ -3320,3 +3335,46 @@ async def cmd_wipestats(message: Message, command: CommandObject):
             )
             await session.commit()
             await message.answer("✅ Статистика ВСЕХ пользователей сброшена (счёт пойдёт заново)")
+
+@router.message(Command("sort"))
+async def cmd_sort(message: Message):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            await message.answer("⛔ Только для админа")
+            return
+        season = await get_active_season(session)
+        if not season:
+            await message.answer("Нет активного сезона")
+            return
+        await message.answer(
+            f"📦 <b>Сортировка кейсов</b>\n\nТекущая: <code>{season.cases_sort}</code>",
+            parse_mode="HTML",
+            reply_markup=cases_sort_keyboard(season.cases_sort),
+        )
+
+
+@router.callback_query(F.data.startswith("sort:set:"))
+async def sort_set(callback: CallbackQuery):
+    new_sort = callback.data.split(":")[2]
+    valid = {"id_desc", "id_asc", "price_asc", "price_desc"}
+    if new_sort not in valid:
+        await callback.answer("Недопустимое значение", show_alert=True)
+        return
+    async with SessionLocal() as session:
+        role = await get_role(session, callback.from_user.id)
+        if not is_admin(role):
+            await callback.answer("⛔ Только для админа", show_alert=True)
+            return
+        season = await get_active_season(session)
+        if not season:
+            await callback.answer("Нет активного сезона", show_alert=True)
+            return
+        season.cases_sort = new_sort
+        await session.commit()
+        await callback.answer(f"✅ {new_sort}")
+        await callback.message.edit_text(
+            f"📦 <b>Сортировка кейсов</b>\n\nТекущая: <code>{new_sort}</code>",
+            parse_mode="HTML",
+            reply_markup=cases_sort_keyboard(new_sort),
+        )

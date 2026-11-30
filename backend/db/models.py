@@ -35,6 +35,7 @@ class Season(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     rules_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     rules_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    cases_sort: Mapped[str] = mapped_column(String(32), default="id_desc")
 
 
 class UserSeasonStats(Base):

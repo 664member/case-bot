@@ -90,7 +90,7 @@ async def get_or_create_user_and_season(session: AsyncSession, user_data: dict):
                 else:
                     print(f"[subscription] getChatMember error: {data}")
                     is_sub = False
-                await r.set(cache_key, "1" if is_sub else "0", ex=300)
+                await r.set(cache_key, "1" if is_sub else "0", ex=10)
         finally:
             await r.close()
 
@@ -279,8 +279,18 @@ async def list_cases(
         except Exception:
             pass
 
+    order_map = {
+        "id_desc": Case.id.desc(),
+        "id_asc": Case.id.asc(),
+        "price_asc": Case.price_points.asc(),
+        "price_desc": Case.price_points.desc(),
+    }
+    order_by = order_map.get(season.cases_sort, Case.id.desc())
+
     cases = (await session.execute(
-        select(Case).where(Case.season_id == season.id, Case.is_active).order_by(Case.id.desc())
+        select(Case)
+        .where(Case.season_id == season.id, Case.is_active)
+        .order_by(order_by)
     )).scalars().all()
 
     r = aioredis.from_url(REDIS_URL) if user_id else None
