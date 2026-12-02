@@ -43,13 +43,21 @@ async def open_case(session: AsyncSession, user_id: int, season_id: int, case_id
     if not case:
         raise CaseError("Кейс не найден или неактивен")
 
-    # Проверка реферала для лимитированных кейсов
+    # Проверка приглашённого друга для лимитированных кейсов
     if case.is_limited:
         from sqlalchemy import func as sqlfunc
-        from db.models import User
-        invited_count = (await session.execute(
-            select(sqlfunc.count(User.id)).where(User.referred_by == user_id)
-        )).scalar_one()
+        from db.models import PromoActivation, UserPromoCode
+        # Ищем промокод этого пользователя
+        my_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user_id)
+        )).scalar_one_or_none()
+        
+        invited_count = 0
+        if my_promo:
+            invited_count = (await session.execute(
+                select(sqlfunc.count(PromoActivation.id)).where(PromoActivation.code_id == my_promo.id)
+            )).scalar_one()
+            
         if invited_count < 1:
             raise CaseError("🔒 Для открытия этого кейса нужно пригласить хотя бы одного друга.")
     # Лимитированный кейс — проверка через Redis
