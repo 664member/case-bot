@@ -13,3 +13,4 @@ casebot.tar.gz
 *.backup
 scheduler.py
 tournament_service.py
+history.txt
