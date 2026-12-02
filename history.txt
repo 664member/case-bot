@@ -1,0 +1,1907 @@
+Необходимо отказаться от пользовательских реферальных ссылок в пользу персональных пригласительных промокодов.
+- Каждый пользователь должен иметь собственный уникальный пригласительный промокод.
+- Промокод должен автоматически генерироваться и сохраняться в базе данных.
+- Промокод должен быть бессрочным и не меняться при перезапуске бота или обновлении проекта.
+- Промокод должен быть коротким, удобным для ввода и передачи другим пользователям.
+- Количество приглашённых пользователей не ограничено.
+- Необходимо предусмотреть генерацию промокодов для уже зарегистрированных пользователей.
+- В пользовательском интерфейсе необходимо заменить реферальную ссылку на персональный промокод и добавить возможность его копирования.
+- Каждый пользователь может активировать чужой пригласительный промокод только один раз за всё время использования бота.
+- Пользователь не может активировать собственный промокод.
+- При успешной активации владелец промокода получает очки за приглашённого пользователя.
+- Приглашённый пользователь также единожды получает очки за активацию промокода.
+- Владелец промокода получает награду за каждого нового уникального пользователя, активировавшего его промокод.
+- Необходимо сохранять информацию о том, кто, кого и когда пригласил.
+- Начисление очков и регистрация активации должны выполняться атомарно.
+- Необходимо исключить повторное начисление очков при одновременных запросах, спаме, повторном нажатии кнопки или сетевых ошибках.
+- Ввод промокода должен осуществляться в меню профиль, его нужно красиво и уместно расположить между личной информацией пользователя и Инвентарём. 
+
+Предусмотри понятные сообщения об успешной активации, несуществующем промокоде, попытке активировать собственный промокод и повторной активации.
+
+Настройки в /rewards
+
+Добавь администратору возможность независимо настраивать:
+
+Количество очков, получаемых приглашающим.
+
+Количество очков, получаемых приглашённым.
+
+Значения могут отличаться друг от друга.
+
+Изменения должны сохраняться в базе данных, вступать в силу без перезапуска бота и распространяться на последующие активации, не затрагивая ранее начисленные очки.
+
+2. Расширенная настройка ежедневного бонуса
+
+В административную команду /rewards необходимо добавить раздел настройки ежедневных бонусов и серий последовательных посещений.
+
+Администратор должен иметь возможность изменять:
+
+Начальное количество очков за первый день серии.
+
+Количество дополнительных очков за каждый следующий день серии.
+
+Максимальную длину серии, влияющую на размер награды.
+
+Предлагаемая формула:
+
+Награда = Начальная награда + (min(Текущий день серии, Максимальная длина серии) − 1) × Дополнительные очки.
+
+Пример настроек:
+
+Начальная награда: 10 очков.
+
+Дополнительная награда за каждый следующий день: 5 очков.
+
+Максимальная длина серии: 5 дней.
+
+В таком случае:
+
+День 1 — 10 очков.
+
+День 2 — 15 очков.
+
+День 3 — 20 очков.
+
+День 4 — 25 очков.
+
+День 5 — 30 очков.
+
+День 6 и последующие — 30 очков.
+
+При достижении максимального размера награды серия не должна автоматически сбрасываться. Пользователь продолжает получать максимальную награду, пока не прервёт серию.
+
+При пропуске дня серия сбрасывается согласно установленным правилам ежедневного бонуса.
+
+Дополнительные требования:
+
+Исключить возможность повторного получения ежедневного бонуса за один день.
+
+Отображать пользователю текущую серию, размер сегодняшней награды и следующей награды.
+
+Добавить в административный интерфейс предварительный просмотр начислений по дням.
+
+Валидировать вводимые администратором значения.
+
+3. Административные промокоды
+
+Необходимо реализовать отдельную систему административных промокодов, не связанную с персональной реферальной системой.
+
+Добавь в бота под админом раздел «Промокоды».
+
+Создание промокода
+
+Администратор должен иметь возможность указать:
+
+Название промокода вручную или автоматически сгенерировать его.
+
+Количество очков за активацию.
+
+Максимальное количество уникальных пользователей, которые могут активировать промокод.
+
+Срок действия промокода (опционально).
+
+Внутреннее описание промокода (опционально).
+
+Например:
+
+Промокод: BONUS100
+Награда: 100 очков
+Лимит: 50 пользователей
+
+Первые 50 уникальных пользователей, активировавших этот промокод, получают по 100 очков.
+
+Правила активации
+
+Каждый пользователь может активировать конкретный административный промокод только один раз.
+
+Пользователь может активировать разные административные промокоды.
+
+Активация административного промокода не должна лишать пользователя возможности активировать персональный пригласительный промокод.
+
+Активация персонального промокода не должна ограничивать использование административных промокодов.
+
+При исчерпании лимита промокод становится недоступным.
+
+Необходимо исключить превышение лимита при одновременной активации несколькими пользователями.
+
+Персональные и административные промокоды не должны конфликтовать между собой.
+
+Регистр букв не должен влиять на активацию промокода.
+
+Желательно использовать единое поле ввода промокодов в пользовательском интерфейсе с автоматическим определением их типа.
+
+Управление промокодами
+
+Администратор должен иметь возможность:
+
+Просматривать список промокодов.
+
+Создавать новые промокоды.
+
+Редактировать награду и лимит существующих промокодов.
+
+Активировать и деактивировать промокоды.
+
+Просматривать статистику использования.
+
+Просматривать список пользователей, активировавших конкретный промокод.
+
+Архивировать промокоды с сохранением истории активаций.
+
+Для каждого промокода отображать:
+
+Название.
+
+Статус.
+
+Размер награды.
+
+Количество активаций.
+
+Оставшийся лимит.
+
+Дату создания.
+
+Срок действия.
+
+Изменение настроек промокода не должно влиять на ранее начисленные награды.
+
+4. Рекламные ссылки и аналитика
+
+Несмотря на отказ от пользовательских реферальных ссылок, необходимо сохранить возможность создания специальных рекламных ссылок для администратора.
+
+Они предназначены для отслеживания эффективности платной рекламы, размещений в Telegram-каналах, социальных сетях и других источниках трафика.
+
+Используй механизм Telegram Deep Linking:
+
+https://t.me/BOT_USERNAME?start=ad_UNIQUE_ID
+
+Учитывай ограничения Telegram на длину и допустимые символы start-параметра.
+
+Ссылки должны жить как можно дольше, если на это можно повлиять, подскажи как.
+
+Рекламные ссылки не должны быть связаны с пользовательскими пригласительными промокодами и не должны автоматически начислять реферальные очки.
+
+Управление рекламными кампаниями
+
+Добавь в бота под админом «Реклама» или «Рекламные ссылки».
+
+Администратор должен иметь возможность:
+
+Создавать рекламные ссылки.
+
+Указывать название рекламной кампании.
+
+Указывать стоимость рекламного размещения и валюту (опционально).
+
+Копировать готовую ссылку.
+
+Просматривать статистику по каждой ссылке.
+
+Удалять рекламные ссылки
+
+По возможности реализуй следующие показатели:
+
+Общее количество переходов по ссылке.
+
+Количество запусков бота через /start с рекламным параметром.
+
+
+
+Учти, что в будущем возможно мы добавим и другие показатели, однако сейчас это делать не нужно:
+
+Количество уникальных пользователей, запустивших бота.
+
+Количество новых пользователей.
+
+Количество ранее зарегистрированных пользователей.
+
+Количество пользователей, подписавшихся на обязательный канал после запуска.
+
+Количество пользователей, открывших WebApp.
+
+Количество пользователей, получивших ежедневный бонус.
+
+Количество пользователей, совершивших целевое действие.
+
+Удержание привлечённых пользователей на 1-й, 7-й и 30-й день (D1, D7, D30).
+
+Конверсия из запуска бота в подписку на канал.
+
+Конверсия из запуска бота в открытие WebApp.
+
+Стоимость привлечения одного нового пользователя.
+
+Стоимость привлечения одного подписчика.
+
+Стоимость целевого действия.
+
+Динамика привлечения пользователей по дням.
+
+Для каждого показателя чётко определи методику расчёта. Не отображай фиктивные данные.
+Found 27 web pages
+Задача масштабная, но логичная. Переход от ссылок к промокодам действительно снимает головную боль с приглашениями в каналы и группами-прокладками. Давайте разобьём это на этапы и начнём с базы данных.
+
+Я предлагаю следующий порядок:
+
+База данных: создаём таблицы для персональных и административных промокодов, а также для рекламных ссылок.
+
+Бот: добавляем генерацию промокодов, новую команду /promo (для админа) и /redeem (для пользователя).
+
+API и фронтенд: заменяем реферальную ссылку на промокод в профиле, добавляем поле ввода.
+
+Ежедневный бонус: переделываем формулу и добавляем настройки в /rewards.
+
+1. База данных (Модели и Миграции)
+Файл: backend/db/models.py
+
+Добавьте новые модели в конец файла:
+
+python
+class UserPromoCode(Base):
+    """Персональные пригласительные промокоды."""
+    __tablename__ = "user_promo_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PromoActivation(Base):
+    """История активаций персональных промокодов."""
+    __tablename__ = "promo_activations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code_id: Mapped[int] = mapped_column(ForeignKey("user_promo_codes.id"), nullable=False)
+    inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    invited_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)  # один раз за всё время
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AdminPromoCode(Base):
+    """Административные промокоды."""
+    __tablename__ = "admin_promo_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    reward_points: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_uses: Mapped[int] = mapped_column(Integer, default=0)  # 0 = без лимита
+    current_uses: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by: Mapped[int] = mapped_column(BigInteger)
+
+
+class AdminPromoActivation(Base):
+    """Кто активировал админский промокод."""
+    __tablename__ = "admin_promo_activations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    promo_id: Mapped[int] = mapped_column(ForeignKey("admin_promo_codes.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("promo_id", "user_id", name="uq_admin_promo_user"),)
+
+
+class AdCampaign(Base):
+    """Рекламные ссылки для аналитики."""
+    __tablename__ = "ad_campaigns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    start_param: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)  # переходы по ссылке
+    starts: Mapped[int] = mapped_column(Integer, default=0)   # /start с параметром
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+Миграция (Windows):
+
+powershell
+docker exec -it casebot-db psql -U casebot -d casebot -c "CREATE TABLE IF NOT EXISTS user_promo_codes (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL UNIQUE REFERENCES users(id), code VARCHAR(16) NOT NULL UNIQUE, created_at TIMESTAMPTZ DEFAULT NOW());"
+docker exec -it casebot-db psql -U casebot -d casebot -c "CREATE TABLE IF NOT EXISTS promo_activations (id SERIAL PRIMARY KEY, code_id INTEGER NOT NULL REFERENCES user_promo_codes(id), inviter_id BIGINT NOT NULL REFERENCES users(id), invited_id BIGINT NOT NULL UNIQUE REFERENCES users(id), activated_at TIMESTAMPTZ DEFAULT NOW());"
+docker exec -it casebot-db psql -U casebot -d casebot -c "CREATE TABLE IF NOT EXISTS admin_promo_codes (id SERIAL PRIMARY KEY, code VARCHAR(32) NOT NULL UNIQUE, reward_points INTEGER NOT NULL, max_uses INTEGER DEFAULT 0, current_uses INTEGER DEFAULT 0, expires_at TIMESTAMPTZ, description VARCHAR(255), is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT NOW(), created_by BIGINT NOT NULL);"
+docker exec -it casebot-db psql -U casebot -d casebot -c "CREATE TABLE IF NOT EXISTS admin_promo_activations (id SERIAL PRIMARY KEY, promo_id INTEGER NOT NULL REFERENCES admin_promo_codes(id), user_id BIGINT NOT NULL REFERENCES users(id), activated_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE(promo_id, user_id));"
+docker exec -it casebot-db psql -U casebot -d casebot -c "CREATE TABLE IF NOT EXISTS ad_campaigns (id SERIAL PRIMARY KEY, name VARCHAR(128) NOT NULL, start_param VARCHAR(64) NOT NULL UNIQUE, cost FLOAT, currency VARCHAR(8), clicks INTEGER DEFAULT 0, starts INTEGER DEFAULT 0, created_at TIMESTAMPTZ DEFAULT NOW(), is_active BOOLEAN DEFAULT TRUE);"
+Миграция (Linux):
+
+bash
+sudo -u postgres psql -d casebot -c "CREATE TABLE IF NOT EXISTS user_promo_codes (id SERIAL PRIMARY KEY, user_id BIGINT NOT NULL UNIQUE REFERENCES users(id), code VARCHAR(16) NOT NULL UNIQUE, created_at TIMESTAMPTZ DEFAULT NOW());"
+sudo -u postgres psql -d casebot -c "CREATE TABLE IF NOT EXISTS promo_activations (id SERIAL PRIMARY KEY, code_id INTEGER NOT NULL REFERENCES user_promo_codes(id), inviter_id BIGINT NOT NULL REFERENCES users(id), invited_id BIGINT NOT NULL UNIQUE REFERENCES users(id), activated_at TIMESTAMPTZ DEFAULT NOW());"
+sudo -u postgres psql -d casebot -c "CREATE TABLE IF NOT EXISTS admin_promo_codes (id SERIAL PRIMARY KEY, code VARCHAR(32) NOT NULL UNIQUE, reward_points INTEGER NOT NULL, max_uses INTEGER DEFAULT 0, current_uses INTEGER DEFAULT 0, expires_at TIMESTAMPTZ, description VARCHAR(255), is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT NOW(), created_by BIGINT NOT NULL);"
+sudo -u postgres psql -d casebot -c "CREATE TABLE IF NOT EXISTS admin_promo_activations (id SERIAL PRIMARY KEY, promo_id INTEGER NOT NULL REFERENCES admin_promo_codes(id), user_id BIGINT NOT NULL REFERENCES users(id), activated_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE(promo_id, user_id));"
+sudo -u postgres psql -d casebot -c "CREATE TABLE IF NOT EXISTS ad_campaigns (id SERIAL PRIMARY KEY, name VARCHAR(128) NOT NULL, start_param VARCHAR(64) NOT NULL UNIQUE, cost FLOAT, currency VARCHAR(8), clicks INTEGER DEFAULT 0, starts INTEGER DEFAULT 0, created_at TIMESTAMPTZ DEFAULT NOW(), is_active BOOLEAN DEFAULT TRUE);"
+2. Ежедневный бонус (Настройки и Формула)
+Файл: backend/db/models.py — в ActivityRewardConfig добавьте:
+
+python
+    daily_base_reward: Mapped[int] = mapped_column(Integer, default=10)
+    daily_streak_bonus: Mapped[int] = mapped_column(Integer, default=5)
+    daily_max_streak: Mapped[int] = mapped_column(Integer, default=5)
+Миграция (Windows):
+
+powershell
+docker exec -it casebot-db psql -U casebot -d casebot -c "ALTER TABLE activity_reward_config ADD COLUMN IF NOT EXISTS daily_base_reward INTEGER NOT NULL DEFAULT 10, ADD COLUMN IF NOT EXISTS daily_streak_bonus INTEGER NOT NULL DEFAULT 5, ADD COLUMN IF NOT EXISTS daily_max_streak INTEGER NOT NULL DEFAULT 5;"
+Миграция (Linux):
+
+bash
+sudo -u postgres psql -d casebot -c "ALTER TABLE activity_reward_config ADD COLUMN IF NOT EXISTS daily_base_reward INTEGER NOT NULL DEFAULT 10, ADD COLUMN IF NOT EXISTS daily_streak_bonus INTEGER NOT NULL DEFAULT 5, ADD COLUMN IF NOT EXISTS daily_max_streak INTEGER NOT NULL DEFAULT 5;"
+Формула в api/routes.py (функция daily_bonus):
+Найдите base = 10 и streak_bonus = min(stats.streak_days * 5, 50) и замените на:
+
+python
+    from db.models import ActivityRewardConfig
+    cfg = (await session.execute(
+        select(ActivityRewardConfig).where(ActivityRewardConfig.season_id == season.id)
+    )).scalar_one_or_none()
+    base = cfg.daily_base_reward if cfg else 10
+    bonus_per_day = cfg.daily_streak_bonus if cfg else 5
+    max_streak = cfg.daily_max_streak if cfg else 5
+
+    effective_streak = min(stats.streak_days, max_streak)
+    streak_bonus = (effective_streak - 1) * bonus_per_day if effective_streak > 0 else 0
+    reward = base + streak_bonus
+Настройка в /rewards: Добавьте в cmd_rewards и actcfg_edit новые кнопки:
+
+daily_base_reward (Начальная награда)
+
+daily_streak_bonus (Бонус за день)
+
+daily_max_streak (Макс. длина серии)
+
+3. Персональные промокоды (Бот)
+Файл: backend/bot/handlers.py
+
+Генерация промокода при /start (если его нет):
+В cmd_start и cmd_start_deeplink после создания пользователя добавьте:
+
+python
+        # Генерация промокода, если нет
+        from db.models import UserPromoCode
+        existing_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+        )).scalar_one_or_none()
+        if not existing_promo:
+            import secrets
+            import string
+            alphabet = string.ascii_uppercase + string.digits
+            while True:
+                code = ''.join(secrets.choice(alphabet) for _ in range(8))
+                if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                    break
+            session.add(UserPromoCode(user_id=user.id, code=code))
+Команда /redeem (или поле в профиле, но начнём с бота для теста):
+
+python
+@router.message(Command("redeem"))
+async def cmd_redeem(message: Message, command: CommandObject):
+    if not command.args:
+        await message.answer("Введите промокод: /redeem КОД")
+        return
+    code_input = command.args.strip().upper()
+
+    async with SessionLocal() as session:
+        user = await session.get(User, message.from_user.id)
+        if not user:
+            await message.answer("Сначала /start")
+            return
+
+        # 1. Проверка персонального
+        from db.models import UserPromoCode, PromoActivation, AdminPromoCode, AdminPromoActivation
+        promo = (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code_input))).scalar_one_or_none()
+        if promo:
+            if promo.user_id == user.id:
+                await message.answer("❌ Нельзя активировать свой промокод")
+                return
+            already = (await session.execute(select(PromoActivation).where(PromoActivation.invited_id == user.id))).scalar_one_or_none()
+            if already:
+                await message.answer("❌ Вы уже активировали пригласительный промокод")
+                return
+            # Начисление
+            from services.activity_service import get_or_create_config
+            season = await get_active_season(session)
+            cfg = await get_or_create_config(session, season.id)
+            inviter_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == promo.user_id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+            invited_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == user.id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+            if inviter_stats: inviter_stats.points_balance += cfg.points_referral
+            if invited_stats: invited_stats.points_balance += cfg.points_referral_invited
+            session.add(PromoActivation(code_id=promo.id, inviter_id=promo.user_id, invited_id=user.id))
+            session.add(PointTransaction(season_id=season.id, user_id=promo.user_id, amount=cfg.points_referral, source="referral", meta={"invited_id": user.id}))
+            session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=cfg.points_referral_invited, source="referral_bonus"))
+            await session.commit()
+            await message.answer(f"✅ Промокод активирован! Вам начислено {cfg.points_referral_invited} очков.")
+            return
+
+        # 2. Проверка админского
+        admin_promo = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code_input, AdminPromoCode.is_active == True))).scalar_one_or_none()
+        if admin_promo:
+            if admin_promo.expires_at and admin_promo.expires_at < datetime.now(timezone.utc):
+                await message.answer("❌ Промокод истёк")
+                return
+            if admin_promo.max_uses > 0 and admin_promo.current_uses >= admin_promo.max_uses:
+                await message.answer("❌ Лимит активаций исчерпан")
+                return
+            already = (await session.execute(select(AdminPromoActivation).where(AdminPromoActivation.promo_id == admin_promo.id, AdminPromoActivation.user_id == user.id))).scalar_one_or_none()
+            if already:
+                await message.answer("❌ Вы уже активировали этот промокод")
+                return
+            # Атомарное обновление
+            from sqlalchemy import update as sa_update
+            await session.execute(sa_update(AdminPromoCode).where(AdminPromoCode.id == admin_promo.id).values(current_uses=AdminPromoCode.current_uses + 1))
+            admin_promo.current_uses += 1
+            stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == user.id, UserSeasonStats.season_id == (await get_active_season(session)).id))).scalar_one_or_none()
+            if stats: stats.points_balance += admin_promo.reward_points
+            session.add(AdminPromoActivation(promo_id=admin_promo.id, user_id=user.id))
+            session.add(PointTransaction(season_id=(await get_active_season(session)).id, user_id=user.id, amount=admin_promo.reward_points, source="admin_promo"))
+            await session.commit()
+            await message.answer(f"✅ Промокод активирован! Вам начислено {admin_promo.reward_points} очков.")
+            return
+
+        await message.answer("❌ Промокод не найден")
+Это только первый этап. Следующим шагом нужно:
+
+Добавить points_referral_invited в ActivityRewardConfig (награда приглашённому).
+
+Переделать профиль в Mini App: убрать ссылку, добавить поле ввода промокода и кнопку «Копировать мой код».
+
+Написать команды /promo (управление админскими промокодами) и /ads (рекламные ссылки).
+
+Настроить обработку /start ad_<id> для рекламных ссылок.
+
+Готовы продолжить со второго этапа (API + фронтенд для промокодов)? Если да, я пришлю изменения для api.ts, profile/page.tsx и новые эндпоинты для активации промокода.
+
+Как выполнить твою инструкцию 
+
+Настройка в /rewards: Добавьте в cmd_rewards и actcfg_edit новые кнопки:
+
+daily_base_reward (Начальная награда)
+
+daily_streak_bonus (Бонус за день)
+
+daily_max_streak (Макс. длина серии)
+
+
+Пришли новые функции cmd_start и cmd_start_deeplink 
+
+Остальное сделал, как разберемся с этим продолжаем по плану.
+Чтобы добавить настройки ежедневного бонуса в /rewards, нужно сделать две вещи:
+
+Обновить клавиатуру в keyboards.py, добавив кнопки.
+
+Обновить логику в handlers.py, чтобы она понимала эти новые поля.
+
+А также я пришлю полные функции /start, чтобы вы могли их заменить.
+
+1. backend/bot/keyboards.py — добавить кнопки
+Найдите функцию activity_config_keyboard и добавьте в неё три новые строки перед последней кнопкой (или в конец списка):
+
+python
+def activity_config_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💬 Очки за коммент", callback_data="actcfg:points_comment")],
+        [InlineKeyboardButton(text="📊 Лимит комментов/день", callback_data="actcfg:daily_limit_comment")],
+        [InlineKeyboardButton(text="⏱ Кулдаун комментов (сек)", callback_data="actcfg:comment_cooldown_seconds")],
+        [InlineKeyboardButton(text="📏 Мин. длина коммента", callback_data="actcfg:min_comment_length")],
+        [InlineKeyboardButton(text="🔁 Дубликаты (вкл/выкл)", callback_data="actcfg:block_duplicate_comments")],
+        [InlineKeyboardButton(text="📢 Очки за подписку", callback_data="actcfg:points_subscription")],
+        [InlineKeyboardButton(text="👥 Очки за реферала", callback_data="actcfg:points_referral")],
+        [InlineKeyboardButton(text="👥 Очки приглашённому", callback_data="actcfg:points_referral_invited")],
+        [InlineKeyboardButton(text="🎯 Реферал: после действия (вкл/выкл)", callback_data="actcfg:referral_requires_action")],
+        
+        # НОВЫЕ КНОПКИ ДЛЯ ЕЖЕДНЕВНОГО БОНУСА
+        [InlineKeyboardButton(text="🎁 Начальная награда за день", callback_data="actcfg:daily_base_reward")],
+        [InlineKeyboardButton(text="🎁 Бонус за следующий день", callback_data="actcfg:daily_streak_bonus")],
+        [InlineKeyboardButton(text="🎁 Макс. длина серии", callback_data="actcfg:daily_max_streak")],
+    ])
+2. backend/bot/handlers.py — обновить /rewards
+Найдите функцию cmd_rewards и замените её целиком. Текст нужно обновить, чтобы он отображал текущие настройки бонуса.
+
+python
+@router.message(Command("rewards"))
+async def cmd_rewards(message: Message, state: FSMContext):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            await message.answer("⛔ Только для админа")
+            return
+        season = await get_active_season(session)
+        if not season:
+            await message.answer("Нет активного сезона")
+            return
+        cfg = await get_or_create_config(session, season.id)
+        await session.commit()
+        
+        text = (
+            "⚙️ <b>Настройка наград за активности</b>\n\n"
+            f"💬 Комментарий: {cfg.points_comment} очков\n"
+            f"   лимит {cfg.daily_limit_comment}/день, кулдаун {cfg.comment_cooldown_seconds}с, "
+            f"мин. длина {cfg.min_comment_length}, "
+            f"дубликаты {'блок' if cfg.block_duplicate_comments else 'разрешены'}\n"
+            f"📢 Подписка: {cfg.points_subscription} очков (однократно)\n"
+            f"👥 Реферал (владельцу): {cfg.points_referral} очков\n"
+            f"👥 Реферал (приглашённому): {cfg.points_referral_invited} очков\n"
+            f"🎁 Ежедневный бонус: {cfg.daily_base_reward} + {cfg.daily_streak_bonus} за день (макс. серия {cfg.daily_max_streak})\n\n"
+            "Выберите, что изменить:"
+        )
+        await message.answer(text, parse_mode="HTML", reply_markup=activity_config_keyboard())
+        await state.update_data(cfg_season_id=season.id)
+Также обновите actcfg_edit (обработчик нажатий на кнопки). Он должен корректно обрабатывать новые поля и знать их текстовые описания:
+
+python
+@router.callback_query(F.data.startswith("actcfg:"))
+async def actcfg_edit(callback: CallbackQuery, state: FSMContext):
+    field = callback.data.split(":", 1)[1]
+    await state.update_data(cfg_field=field)
+
+    # гарантируем, что cfg_season_id есть в state
+    data = await state.get_data()
+    season_id = data.get("cfg_season_id")
+    if not season_id:
+        async with SessionLocal() as session:
+            season = await get_active_season(session)
+            if not season:
+                await callback.answer("Нет активного сезона", show_alert=True)
+                return
+            season_id = season.id
+            await state.update_data(cfg_season_id=season_id)
+
+    if field == "block_duplicate_comments":
+        async with SessionLocal() as session:
+            cfg = await get_or_create_config(session, season_id)
+            cfg.block_duplicate_comments = not cfg.block_duplicate_comments
+            await session.commit()
+            await callback.answer(f"Дубликаты: {'блок' if cfg.block_duplicate_comments else 'разрешены'}")
+            await callback.message.answer(
+                f"✅ Дубликаты: {'блокируются' if cfg.block_duplicate_comments else 'разрешены'}"
+            )
+        return
+
+    if field == "referral_requires_action":
+        async with SessionLocal() as session:
+            cfg = await get_or_create_config(session, season_id)
+            cfg.referral_requires_action = not cfg.referral_requires_action
+            await session.commit()
+            await callback.answer(f"Реферал: {'после действия' if cfg.referral_requires_action else 'сразу'}")
+            await callback.message.answer(
+                f"✅ Реферал: {'после действия' if cfg.referral_requires_action else 'сразу'}"
+            )
+        return
+
+    await state.set_state(ActivityConfigStates.edit_value)
+    await callback.answer()
+    
+    labels = {
+        "points_comment": "очки за комментарий (≥ 0)",
+        "points_subscription": "очки за подписку (≥ 0)",
+        "points_referral": "очки за реферала владельцу (≥ 0)",
+        "points_referral_invited": "очки за реферала приглашённому (≥ 0)",
+        "daily_limit_comment": "дневной лимит комментариев (0 = без лимита)",
+        "min_comment_length": "мин. длина комментария (≥ 1)",
+        "comment_cooldown_seconds": "кулдаун между комментариями, сек (0 = без)",
+        "daily_base_reward": "начальная награда за день (≥ 0)",
+        "daily_streak_bonus": "бонус за каждый следующий день (≥ 0)",
+        "daily_max_streak": "макс. длина серии (≥ 1)",
+    }
+    await callback.message.answer(
+        f"Введите новое значение: {labels.get(field, field)}\n\n/cancel — отмена"
+    )
+Обратите внимание: в labels мы добавили points_referral_invited, daily_base_reward, daily_streak_bonus и daily_max_streak.
+
+3. backend/bot/handlers.py — полные функции /start
+Вот полные версии функций, которые нужно заменить, с учетом добавления генерации промокода:
+
+python
+@router.message(CommandStart(deep_link=True))
+async def cmd_start_deeplink(message: Message, command: CommandObject, state: FSMContext):
+    await state.clear()
+    async with SessionLocal() as session:
+        tg_user = message.from_user
+        user = await session.get(User, tg_user.id)
+        if not user:
+            user = User(id=tg_user.id, username=tg_user.username, first_name=tg_user.first_name)
+            session.add(user)
+            await session.flush()
+        else:
+            user.username = tg_user.username
+            user.first_name = tg_user.first_name
+
+        # Генерация промокода
+        from db.models import UserPromoCode
+        existing_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+        )).scalar_one_or_none()
+        if not existing_promo:
+            import secrets
+            import string
+            alphabet = string.ascii_uppercase + string.digits
+            while True:
+                code = ''.join(secrets.choice(alphabet) for _ in range(8))
+                if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                    break
+            session.add(UserPromoCode(user_id=user.id, code=code))
+
+        # Реферальная логика по deep-link (старая, для совместимости)
+        if command.args and command.args.startswith("ref_"):
+            try:
+                referrer_id = int(command.args[4:])
+            except Exception:
+                referrer_id = None
+            if referrer_id and referrer_id != tg_user.id and not user.referred_by:
+                user.referred_by = referrer_id
+
+        season = await get_active_season(session)
+        if season:
+            await reward_subscription(session, season.id, tg_user.id)
+            if user.referred_by:
+                cfg = await get_or_create_config(session, season.id)
+                if not cfg.referral_requires_action:
+                    await reward_referral(session, season.id, user.referred_by, tg_user.id)
+        
+        # Рекламные ссылки
+        if command.args and command.args.startswith("ad_"):
+            param = command.args[3:]
+            from db.models import AdCampaign
+            from sqlalchemy import update as sa_update
+            campaign = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+            if campaign:
+                await session.execute(sa_update(AdCampaign).where(AdCampaign.id == campaign.id).values(clicks=AdCampaign.clicks + 1))
+
+        await session.commit()
+
+    await cmd_help(message)
+
+
+@router.message(CommandStart())
+async def cmd_start(message: Message, state: FSMContext):
+    await state.clear()
+    async with SessionLocal() as session:
+        tg_user = message.from_user
+        user = await session.get(User, tg_user.id)
+        if not user:
+            user = User(id=tg_user.id, username=tg_user.username, first_name=tg_user.first_name)
+            session.add(user)
+            await session.flush()
+        else:
+            user.username = tg_user.username
+            user.first_name = tg_user.first_name
+
+        # Генерация промокода
+        from db.models import UserPromoCode
+        existing_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+        )).scalar_one_or_none()
+        if not existing_promo:
+            import secrets
+            import string
+            alphabet = string.ascii_uppercase + string.digits
+            while True:
+                code = ''.join(secrets.choice(alphabet) for _ in range(8))
+                if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                    break
+            session.add(UserPromoCode(user_id=user.id, code=code))
+
+        season = await get_active_season(session)
+        if season:
+            await reward_subscription(session, season.id, tg_user.id)
+        await session.commit()
+
+    await cmd_help(message)
+Что проверить
+Выполните миграции для ActivityRewardConfig (добавление полей daily_base_reward, daily_streak_bonus, daily_max_streak), если ещё не сделали.
+
+Перезапустите uvicorn.
+
+Откройте /rewards — должны появиться новые кнопки.
+
+Нажмите на одну из них, введите значение (например, 10 для начальной награды), сохраните.
+
+Проверьте, что cmd_start и cmd_start_deeplink не выдают ошибок, а в БД появились промокоды для пользователей.
+
+Напишите, что получилось. Если на этапе /rewards бот падает, пришлите лог.
+
+Ошибка ясна: вы добавили в код использование поля points_referral_invited, но не добавили саму колонку в модель ActivityRewardConfig и не сделали миграцию БД. Python ищет атрибут, которого нет.
+
+🛠 Как исправить (2 шага)
+1. Добавить поле в модель
+Файл: backend/db/models.py, класс ActivityRewardConfig. Найдите там поля points_referral и добавьте рядом:
+
+python
+    points_referral_invited: Mapped[int] = mapped_column(Integer, default=10)
+2. Сделать миграцию БД
+
+Windows (PowerShell):
+
+powershell
+docker exec -it casebot-db psql -U casebot -d casebot -c "ALTER TABLE activity_reward_config ADD COLUMN IF NOT EXISTS points_referral_invited INTEGER NOT NULL DEFAULT 10;"
+Linux (VPS):
+
+bash
+sudo -u postgres psql -d casebot -c "ALTER TABLE activity_reward_config ADD COLUMN IF NOT EXISTS points_referral_invited INTEGER NOT NULL DEFAULT 10;"
+3. Перезапустить uvicorn
+После сохранения файла и выполнения SQL перезапустите бота. Ошибка AttributeError уйдет, и /rewards заработает.
+
+Напоминание: когда будете переносить это на VPS, не забудьте выполнить ту же миграцию (Linux-версию) на сервере, иначе там будет та же ошибка.
+
+Исправно работает, продолжаем.
+Отлично. Мы остановились на том, что добавили в БД таблицы для промокодов и рекламных ссылок, а также настроили бота на генерацию персональных промокодов и их активацию через команду /redeem.
+
+Теперь нужно сделать так, чтобы это было удобно пользователю: заменить реферальную ссылку на промокод в Mini App (профиль) и добавить туда поле для ввода чужого промокода. А также вывести админам команды для управления админскими промокодами и рекламой.
+
+1. Бэкенд (API)
+Нужно добавить эндпоинты для получения промокода пользователя и для его активации.
+
+Файл: backend/api/routes.py
+
+Добавьте в конец файла эти две функции:
+
+python
+from db.models import UserPromoCode, PromoActivation, AdminPromoCode, AdminPromoActivation
+
+@router.post("/get_promo")
+async def get_user_promo(payload: ProfilePayload, session: AsyncSession = Depends(get_session)):
+    user_data = verify_init_data(payload.initData)
+    user, season, _ = await get_or_create_user_and_season(session, user_data)
+
+    # Ищем или создаем промокод
+    promo = (await session.execute(
+        select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+    )).scalar_one_or_none()
+
+    if not promo:
+        import secrets
+        import string
+        alphabet = string.ascii_uppercase + string.digits
+        while True:
+            code = ''.join(secrets.choice(alphabet) for _ in range(8))
+            if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                break
+        promo = UserPromoCode(user_id=user.id, code=code)
+        session.add(promo)
+        await session.commit()
+    
+    # Считаем, сколько людей пришло по этому коду
+    invited_count = (await session.execute(
+        select(func.count(PromoActivation.id)).where(PromoActivation.code_id == promo.id)
+    )).scalar_one()
+
+    return {
+        "code": promo.code,
+        "invited_count": invited_count,
+    }
+
+
+class ActivatePromoPayload(BaseModel):
+    initData: str
+    code: str
+
+@router.post("/activate_promo")
+async def activate_promo(payload: ActivatePromoPayload, session: AsyncSession = Depends(get_session)):
+    user_data = verify_init_data(payload.initData)
+    user, season, stats = await get_or_create_user_and_season(session, user_data)
+    code_input = payload.code.strip().upper()
+
+    if not code_input:
+        raise HTTPException(status_code=400, detail="Введите промокод")
+
+    # 1. Проверка персонального промокода
+    promo = (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code_input))).scalar_one_or_none()
+    if promo:
+        if promo.user_id == user.id:
+            raise HTTPException(status_code=400, detail="❌ Нельзя активировать свой промокод")
+        
+        already = (await session.execute(select(PromoActivation).where(PromoActivation.invited_id == user.id))).scalar_one_or_none()
+        if already:
+            raise HTTPException(status_code=400, detail="❌ Вы уже активировали пригласительный промокод")
+        
+        from services.activity_service import get_or_create_config
+        cfg = await get_or_create_config(session, season.id)
+        
+        inviter_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == promo.user_id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+        if inviter_stats: inviter_stats.points_balance += cfg.points_referral
+        if stats: stats.points_balance += cfg.points_referral_invited
+        
+        session.add(PromoActivation(code_id=promo.id, inviter_id=promo.user_id, invited_id=user.id))
+        session.add(PointTransaction(season_id=season.id, user_id=promo.user_id, amount=cfg.points_referral, source="referral", meta={"invited_id": user.id}))
+        session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=cfg.points_referral_invited, source="referral_bonus"))
+        await session.commit()
+        return {"ok": True, "message": f"✅ Промокод активирован! Вам начислено {cfg.points_referral_invited} 🪙"}
+
+    # 2. Проверка админского промокода
+    admin_promo = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code_input, AdminPromoCode.is_active == True))).scalar_one_or_none()
+    if admin_promo:
+        if admin_promo.expires_at and admin_promo.expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=400, detail="❌ Промокод истёк")
+        if admin_promo.max_uses > 0 and admin_promo.current_uses >= admin_promo.max_uses:
+            raise HTTPException(status_code=400, detail="❌ Лимит активаций исчерпан")
+        
+        already = (await session.execute(select(AdminPromoActivation).where(AdminPromoActivation.promo_id == admin_promo.id, AdminPromoActivation.user_id == user.id))).scalar_one_or_none()
+        if already:
+            raise HTTPException(status_code=400, detail="❌ Вы уже активировали этот промокод")
+        
+        from sqlalchemy import update as sa_update
+        # Атомарное обновление (защита от одновременных запросов)
+        result = await session.execute(
+            sa_update(AdminPromoCode)
+            .where(AdminPromoCode.id == admin_promo.id, AdminPromoCode.current_uses < AdminPromoCode.max_uses if admin_promo.max_uses > 0 else True)
+            .values(current_uses=AdminPromoCode.current_uses + 1)
+        )
+        if result.rowcount == 0 and admin_promo.max_uses > 0:
+            raise HTTPException(status_code=400, detail="❌ Лимит активаций исчерпан (одновременный запрос)")
+            
+        if stats: stats.points_balance += admin_promo.reward_points
+        session.add(AdminPromoActivation(promo_id=admin_promo.id, user_id=user.id))
+        session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=admin_promo.reward_points, source="admin_promo"))
+        await session.commit()
+        return {"ok": True, "message": f"✅ Промокод активирован! Вам начислено {admin_promo.reward_points} 🪙"}
+
+    raise HTTPException(status_code=400, detail="❌ Промокод не найден")
+2. Фронтенд (Mini App)
+Файл: webapp/src/lib/api.ts
+
+Добавьте в интерфейс ApiProfile (или создайте новые типы):
+
+ts
+export interface ApiPromoInfo {
+  code: string;
+  invited_count: number;
+}
+И в объект api добавьте методы:
+
+ts
+  getPromo: () => post<ApiPromoInfo>("/api/webapp/get_promo", { initData: getInitData() }),
+  activatePromo: (code: string) => post<{ ok: boolean; message: string }>("/api/webapp/activate_promo", { initData: getInitData(), code }),
+Файл: webapp/src/app/profile/page.tsx
+
+Замените блок с реферальной ссылкой на промокод. Найдите блок, который начинается с <div className="bg-[#131824] rounded-lg p-4 flex flex-col gap-2"> (тот, где "Пригласи друга"), и замените его на этот:
+
+tsx
+      {/* Блок промокода */}
+      <div className="bg-[#131824] rounded-lg p-4 flex flex-col gap-2">
+        <div className="text-sm font-bold">👥 Мой промокод</div>
+        <div className="text-xs text-zinc-400">
+          Приглашено: {promo?.invited_count ?? 0} чел.
+        </div>
+        {promo && (
+          <div className="flex gap-2">
+            <div className="flex-1 bg-black/40 rounded px-3 py-2 text-center text-lg font-mono tracking-widest text-amber-400 font-bold">
+              {promo.code}
+            </div>
+            <button
+              onClick={() => { navigator.clipboard.writeText(promo.code); alert("Скопировано!"); }}
+              className="bg-zinc-800 px-4 rounded-lg active:scale-95 transition-transform"
+            >
+              📋
+            </button>
+          </div>
+        )}
+        
+        <div className="text-sm font-bold mt-2">Активировать чужой код</div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={inputCode}
+            onChange={(e) => setInputCode(e.target.value.toUpperCase())}
+            placeholder="Введите код"
+            className="flex-1 bg-black/40 rounded px-3 py-2 text-sm text-white border border-zinc-700 focus:border-amber-400 outline-none"
+          />
+          <button
+            onClick={handleActivatePromo}
+            disabled={activatingPromo || !inputCode}
+            className="bg-gradient-to-r from-purple-600 to-blue-600 px-4 rounded-lg text-sm font-bold active:scale-95 transition-transform disabled:opacity-50"
+          >
+            {activatingPromo ? "..." : "OK"}
+          </button>
+        </div>
+      </div>
+В самом верху компонента (в useEffect и useState) добавьте:
+
+tsx
+  const [promo, setPromo] = useState<ApiPromoInfo | null>(null);
+  const [inputCode, setInputCode] = useState("");
+  const [activatingPromo, setActivatingPromo] = useState(false);
+
+  // в useEffect где loadAll():
+  const loadAll = async () => {
+    try {
+      const [prof, inv, pr] = await Promise.all([api.getProfile(), api.getInventory(), api.getPromo()]);
+      setP(prof);
+      setItems(inv);
+      setPromo(pr);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  const handleActivatePromo = async () => {
+    if (!inputCode.trim()) return;
+    setActivatingPromo(true);
+    try {
+      const res = await api.activatePromo(inputCode.trim());
+      alert(res.message);
+      setInputCode("");
+      await loadAll(); // Обновляем профиль и счетчик
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setActivatingPromo(false);
+    }
+  };
+(Не забудьте импортировать ApiPromoInfo из @/lib/api).
+
+3. Админские команды (Управление)
+Пока реализуем самое простое — создание админских промокодов через бота.
+
+Файл: backend/bot/handlers.py, добавьте в конец файла:
+
+python
+@router.message(Command("createpromo"))
+async def cmd_createpromo(message: Message, command: CommandObject):
+    """Создать админский промокод. /createpromo КОД СУММА [ЛИМИТ]"""
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            return
+        
+        if not command.args:
+            await message.answer("Использование: /createpromo КОД ОЧКИ [ЛИМИТ]\nПример: /createpromo BONUS100 100 50")
+            return
+
+        parts = command.args.split()
+        if len(parts) < 2:
+            await message.answer("Недостаточно аргументов")
+            return
+
+        code = parts[0].strip().upper()
+        try:
+            points = int(parts[1])
+            limit = int(parts[2]) if len(parts) > 2 else 0
+            if points <= 0 or limit < 0:
+                raise ValueError
+        except ValueError:
+            await message.answer("Очки должны быть > 0, лимит >= 0")
+            return
+
+        from db.models import AdminPromoCode
+        existing = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code))).scalar_one_or_none()
+        if existing:
+            await message.answer("Промокод с таким кодом уже существует")
+            return
+
+        promo = AdminPromoCode(
+            code=code,
+            reward_points=points,
+            max_uses=limit,
+            created_by=message.from_user.id
+        )
+        session.add(promo)
+        await session.commit()
+        await message.answer(f"✅ Админский промокод <code>{code}</code> создан. Награда: {points} 🪙. Лимит: {limit or 'безлимит'}", parse_mode="HTML")
+Что дальше?
+Мы заложили фундамент. Теперь вам нужно:
+
+Заменить profile/page.tsx, чтобы убрать старую ссылку и поставить поле промокода.
+
+Запустить локально и проверить: скопировать свой код, активировать его с другого аккаунта, создать админский промокод через /createpromo и активировать его.
+
+После этого мы добавим полноценное управление промокодами (просмотр списка, отключение, удаление) и рекламные ссылки.
+
+Напишите, когда проверите работу активации кодов в Mini App. Если возникнут ошибки с типами TypeScript — пришлите.
+
+Никак не менял файл webapp/src/app/profile/page.tsx , так-как в нём никогда не было блока <div className="bg-[#131824] rounded-lg p-4 flex flex-col gap-2"> (тот, где "Пригласи друга")
+
+Он был в разделе "Задания"
+Вы абсолютно правы, я перепутал файлы. Блок с реферальной системой находится в webapp/src/app/tasks/page.tsx (вкладка «Задания»), а не в профиле.
+
+Давайте сделаем правильно: перенесём поле для активации промокода и ваш личный промокод прямо в профиль, как вы просили изначально, а в «Заданиях» оставим только ежедневные квесты (если они там есть).
+
+Вот готовый код для профиля.
+
+1. webapp/src/app/profile/page.tsx (полностью)
+tsx
+"use client";
+import { useEffect, useState } from "react";
+import { api, ApiInventoryItem, ApiProfile, ApiPromoInfo } from "@/lib/api";
+import { haptic } from "@/lib/telegram";
+
+const rarityLine: Record<string, string> = {
+  Consumer: "bg-zinc-400",
+  Industrial: "bg-sky-400",
+  "Mil-Spec": "bg-blue-500",
+  Restricted: "bg-purple-500",
+  Classified: "bg-pink-500",
+  Covert: "bg-red-500",
+  "Rare Special": "bg-amber-400",
+  Contraband: "bg-orange-500",
+  Common: "bg-zinc-400",
+  Rare: "bg-blue-500",
+  Epic: "bg-purple-500",
+  Legendary: "bg-amber-400",
+};
+
+export default function Profile() {
+  const [p, setP] = useState<ApiProfile | null>(null);
+  const [items, setItems] = useState<ApiInventoryItem[]>([]);
+  const [promo, setPromo] = useState<ApiPromoInfo | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sellingId, setSellingId] = useState<number | null>(null);
+  
+  // Состояния для активации промокода
+  const [inputCode, setInputCode] = useState("");
+  const [activatingPromo, setActivatingPromo] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const loadAll = async () => {
+    try {
+      const [prof, inv, pr] = await Promise.all([
+        api.getProfile(),
+        api.getInventory(),
+        api.getPromo()
+      ]);
+      setP(prof);
+      setItems(inv);
+      setPromo(pr);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const sellItem = async (id: number) => {
+    setSellingId(id);
+    try {
+      const res = await api.sellItem(id);
+      haptic("success");
+      setP((prev) => (prev ? { ...prev, balance: res.new_balance } : prev));
+      setItems((arr) => arr.filter((it) => it.id !== id));
+    } catch (e: any) {
+      haptic("error");
+      alert(e.message);
+    } finally {
+      setSellingId(null);
+    }
+  };
+
+  const handleActivatePromo = async () => {
+    if (!inputCode.trim()) return;
+    setActivatingPromo(true);
+    try {
+      const res = await api.activatePromo(inputCode.trim());
+      haptic("success");
+      alert(res.message);
+      setInputCode("");
+      await loadAll(); // Обновляем баланс и счетчик приглашенных
+    } catch (e: any) {
+      haptic("error");
+      alert(e.message);
+    } finally {
+      setActivatingPromo(false);
+    }
+  };
+
+  const copyPromo = () => {
+    if (!promo) return;
+    navigator.clipboard.writeText(promo.code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <main className="min-h-screen p-4 flex flex-col gap-3 pb-32">
+      <h1 className="text-2xl font-bold">👤 {p?.first_name ?? "Профиль"}</h1>
+      {error && <div className="text-red-400 text-sm">Ошибка: {error}</div>}
+
+      {/* Блок с балансом и статой */}
+      <div className="bg-[#131824] rounded-lg p-4 space-y-2 text-sm">
+        <div>Username: @{p?.username ?? "—"}</div>
+        <div>Баланс: <span className="text-amber-400">{p?.balance ?? "..."} 🪙</span></div>
+        <div>Streak: {p?.streak ?? 0} дней</div>
+        <div className="flex justify-between pt-2 border-t border-zinc-800">
+          <span className="text-zinc-400">Открыто кейсов:</span>
+          <span className="text-amber-400 font-bold">{p?.total_cases_opened ?? 0}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-zinc-400">Любимый кейс:</span>
+          <span className="text-zinc-100">{p?.favorite_case ?? "—"}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-zinc-400">Самый дорогой дроп:</span>
+          <span className="text-amber-400 font-bold text-right">
+            {p?.best_drop_name ?? "—"} {p?.best_drop_price ? `(${p.best_drop_price} 🪙)` : ""}
+          </span>
+        </div>
+      </div>
+
+      {/* Блок промокодов (между личной инфой и инвентарём) */}
+      <div className="bg-[#131824] rounded-lg p-4 flex flex-col gap-3">
+        <div className="text-sm font-bold">👥 Промокоды</div>
+        
+        {/* Свой промокод */}
+        {promo && (
+          <div className="flex flex-col gap-1">
+            <div className="text-xs text-zinc-400">Ваш код (приглашено: {promo.invited_count} чел.)</div>
+            <div className="flex gap-2">
+              <div className="flex-1 bg-black/40 rounded px-3 py-2 text-center text-lg font-mono tracking-widest text-amber-400 font-bold">
+                {promo.code}
+              </div>
+              <button
+                onClick={copyPromo}
+                className="bg-zinc-800 px-4 rounded-lg text-sm font-bold active:scale-95 transition-transform"
+              >
+                {copied ? "✅" : "📋"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Активация чужого */}
+        <div className="flex flex-col gap-1 mt-1">
+          <div className="text-xs text-zinc-400">Активировать чужой код</div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={inputCode}
+              onChange={(e) => setInputCode(e.target.value.toUpperCase())}
+              placeholder="Введите код"
+              className="flex-1 bg-black/40 rounded px-3 py-2 text-sm text-white border border-zinc-700 focus:border-amber-400 outline-none"
+            />
+            <button
+              onClick={handleActivatePromo}
+              disabled={activatingPromo || !inputCode.trim()}
+              className="bg-gradient-to-r from-purple-600 to-blue-600 px-4 rounded-lg text-sm font-bold active:scale-95 transition-transform disabled:opacity-50"
+            >
+              {activatingPromo ? "..." : "Ввод"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Инвентарь */}
+      <h2 className="text-lg font-bold mt-2">🎒 Инвентарь ({items.length})</h2>
+      {items.length === 0 && (
+        <div className="bg-[#131824] rounded-lg p-4 text-zinc-500 text-sm">Пока пусто — открой кейс.</div>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        {items.map((it) => {
+          const line = rarityLine[it.rarity] || rarityLine.Consumer;
+          return (
+            <div key={it.id} className="bg-[#131824] border border-zinc-800/80 rounded-lg overflow-hidden flex flex-col">
+              <div className="relative h-28 flex items-center justify-center p-2">
+                {it.image_url ? (
+                  <img src={it.image_url} alt={it.name} className="w-full h-full object-contain" />
+                ) : (
+                  <div className="text-3xl opacity-20">?</div>
+                )}
+                <div className="absolute top-1 right-2 text-[10px] text-zinc-400 font-mono">
+                  {it.quality ?? ""}{it.is_stattrak ? " ★ST" : ""}
+                </div>
+              </div>
+              <div className="px-2 pb-2 flex flex-col gap-1">
+                <div className="text-xs font-bold text-zinc-100 truncate">{it.name}</div>
+                <div className="text-[10px] text-zinc-500 uppercase">{it.rarity}</div>
+                <button
+                  onClick={() => sellItem(it.id)}
+                  disabled={sellingId === it.id}
+                  className="mt-1 w-full bg-amber-600 hover:bg-amber-500 rounded text-xs font-bold py-1 active:scale-95 transition-transform disabled:opacity-50"
+                >
+                  {sellingId === it.id ? "..." : `Продать за ${it.sell_price ?? 0} 🪙`}
+                </button>
+              </div>
+              <div className={`h-1 w-full ${line}`} />
+            </div>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+2. webapp/src/lib/api.ts (проверьте наличие)
+Убедитесь, что в api.ts есть типы и методы для промокодов (мы их добавляли ранее):
+
+ts
+export interface ApiPromoInfo {
+  code: string;
+  invited_count: number;
+}
+
+// В объекте api:
+  getPromo: () => post<ApiPromoInfo>("/api/webapp/get_promo", { initData: getInitData() }),
+  activatePromo: (code: string) => post<{ ok: boolean; message: string }>("/api/webapp/activate_promo", { initData: getInitData(), code }),
+3. Что делать с tasks/page.tsx?
+Так как мы перенесли промокоды в профиль, во вкладке «Задания» (tasks/page.tsx) остался старый блок с реферальной ссылкой. Его можно удалить целиком, оставив только подписку на канал (если она там есть).
+
+Если у вас там только рефералка и подписка — оставьте блок с подпиской, а блок с tasks.referral удалите.
+
+Что проверить после замены:
+
+Заходите в профиль → видите свой промокод (например, A1B2C3D4) и кнопку «📋» для копирования.
+
+Вводите этот код с другого аккаунта → должны получить очки, а у первого пользователя увеличится счётчик «Приглашено».
+
+Вводите свой код с того же аккаунта → ошибка «Нельзя активировать свой промокод».
+
+Вводите несуществующий код → ошибка «Промокод не найден».
+
+Напишите, что получилось. Если будут ошибки с ApiPromoInfo (если забыли добавить в api.ts), пришлите — поправим.
+
+Всё исправно работает, tasks.page.tsx отредактировал по твоей рекомендации.
+Забыли возможность редактирования из админ панели пункта
+Реферал (приглашённому): 10 очков
+
+Давай продолжать
+Отлично! Давайте добавим настройку награды для приглашённого в /rewards, а затем перейдём к управлению админскими промокодами.
+
+1. Настройка награды приглашённому в /rewards
+Файл: backend/bot/keyboards.py
+В функции activity_config_keyboard добавьте кнопку для points_referral_invited (если её ещё нет):
+
+python
+        [InlineKeyboardButton(text="👥 Очки приглашённому", callback_data="actcfg:points_referral_invited")],
+(Она должна быть рядом с кнопкой points_referral).
+
+Файл: backend/bot/handlers.py
+
+В функции cmd_rewards (текст) уже есть строка:
+
+python
+f"👥 Реферал (приглашённому): {cfg.points_referral_invited} очков\n"
+Она будет отображаться корректно.
+
+В функции actcfg_edit в словаре labels уже есть:
+
+python
+"points_referral_invited": "очки за реферала приглашённому (≥ 0)",
+Значит, при нажатии на кнопку бот запросит значение, а функция actcfg_save (которая сохраняет любое поле через setattr) автоматически запишет его в БД.
+
+Проверка: нажмите /rewards → «👥 Очки приглашённому» → введите 15. Бот сохранит, и при следующей активации промокода приглашённый получит 15 очков.
+
+2. Управление админскими промокодами (список и редактирование)
+У нас уже есть команда /createpromo для создания. Теперь добавим команду /promos для просмотра списка и управления.
+
+Файл: backend/bot/keyboards.py — добавьте клавиатуру для управления промокодами:
+
+python
+def admin_promos_keyboard(promos: list) -> InlineKeyboardMarkup:
+    rows = []
+    for p in promos:
+        status = "✅" if p.is_active else "⏸"
+        label = f"{status} {p.code} — {p.reward_points} 🪙 ({p.current_uses}/{p.max_uses or '∞'})"
+        rows.append([InlineKeyboardButton(text=label, callback_data=f"adm_promo:view:{p.id}")])
+    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="adm_promo:create")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_promo_view_keyboard(promo_id: int, is_active: bool) -> InlineKeyboardMarkup:
+    toggle_text = "⏸ Деактивировать" if is_active else "▶️ Активировать"
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✏️ Изменить награду", callback_data=f"adm_promo:edit_reward:{promo_id}")],
+        [InlineKeyboardButton(text="✏️ Изменить лимит", callback_data=f"adm_promo:edit_limit:{promo_id}")],
+        [InlineKeyboardButton(text=toggle_text, callback_data=f"adm_promo:toggle:{promo_id}")],
+        [InlineKeyboardButton(text="📊 Кто активировал", callback_data=f"adm_promo:users:{promo_id}")],
+        [InlineKeyboardButton(text="↩️ Назад", callback_data="adm_promo:list")],
+    ])
+Файл: backend/bot/states.py — добавьте состояния:
+
+python
+class AdminPromoStates(StatesGroup):
+    create_code = State()
+    create_reward = State()
+    create_limit = State()
+    edit_reward = State()
+    edit_limit = State()
+Файл: backend/bot/handlers.py — добавьте команду и обработчики (в конец файла):
+
+python
+# ---------- Управление админскими промокодами ----------
+
+from bot.states import AdminPromoStates
+from bot.keyboards import admin_promos_keyboard, admin_promo_view_keyboard
+
+@router.message(Command("promos"))
+async def cmd_promos(message: Message):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            await message.answer("⛔ Только для админа")
+            return
+
+        from db.models import AdminPromoCode
+        promos = (await session.execute(
+            select(AdminPromoCode).order_by(AdminPromoCode.created_at.desc())
+        )).scalars().all()
+
+        if not promos:
+            await message.answer("Промокодов пока нет. Создайте через /createpromo или кнопкой ниже.", reply_markup=admin_promos_keyboard([]))
+            return
+
+        await message.answer("📋 <b>Административные промокоды</b>", parse_mode="HTML", reply_markup=admin_promos_keyboard(promos))
+
+
+@router.callback_query(F.data == "adm_promo:list")
+async def adm_promo_list(callback: CallbackQuery):
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promos = (await session.execute(select(AdminPromoCode).order_by(AdminPromoCode.created_at.desc()))).scalars().all()
+        await callback.answer()
+        await callback.message.edit_text("📋 <b>Административные промокоды</b>", parse_mode="HTML", reply_markup=admin_promos_keyboard(promos))
+
+
+@router.callback_query(F.data.startswith("adm_promo:view:"))
+async def adm_promo_view(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, promo_id)
+        if not promo:
+            await callback.answer("Не найден", show_alert=True)
+            return
+
+        expires = promo.expires_at.strftime("%d.%m.%Y") if promo.expires_at else "бессрочно"
+        text = (
+            f"🔑 <b>{promo.code}</b>\n"
+            f"Награда: {promo.reward_points} 🪙\n"
+            f"Активаций: {promo.current_uses} / {promo.max_uses or '∞'}\n"
+            f"Срок: {expires}\n"
+            f"Статус: {'✅ активен' if promo.is_active else '⏸ выключен'}"
+        )
+        await callback.answer()
+        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=admin_promo_view_keyboard(promo.id, promo.is_active))
+
+
+@router.callback_query(F.data.startswith("adm_promo:edit_reward:"))
+async def adm_promo_edit_reward(callback: CallbackQuery, state: FSMContext):
+    promo_id = int(callback.data.split(":")[2])
+    await state.update_data(adm_promo_id=promo_id)
+    await state.set_state(AdminPromoStates.edit_reward)
+    await callback.answer()
+    await callback.message.answer("Введите новую награду (очки):\n\n/cancel — отмена")
+
+
+@router.message(AdminPromoStates.edit_reward)
+async def adm_promo_save_reward(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    try:
+        val = int((message.text or "").strip())
+        if val <= 0: raise ValueError
+    except ValueError:
+        await message.answer("Введите целое число > 0")
+        return
+
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, data["adm_promo_id"])
+        if promo:
+            promo.reward_points = val
+            await session.commit()
+            await message.answer(f"✅ Награда изменена на {val} 🪙")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("adm_promo:edit_limit:"))
+async def adm_promo_edit_limit(callback: CallbackQuery, state: FSMContext):
+    promo_id = int(callback.data.split(":")[2])
+    await state.update_data(adm_promo_id=promo_id)
+    await state.set_state(AdminPromoStates.edit_limit)
+    await callback.answer()
+    await callback.message.answer("Введите новый лимит (0 = безлимит):\n\n/cancel — отмена")
+
+
+@router.message(AdminPromoStates.edit_limit)
+async def adm_promo_save_limit(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    try:
+        val = int((message.text or "").strip())
+        if val < 0: raise ValueError
+    except ValueError:
+        await message.answer("Введите целое число ≥ 0")
+        return
+
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, data["adm_promo_id"])
+        if promo:
+            promo.max_uses = val
+            await session.commit()
+            await message.answer(f"✅ Лимит изменён на {val}")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("adm_promo:toggle:"))
+async def adm_promo_toggle(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, promo_id)
+        if not promo:
+            await callback.answer("Не найден", show_alert=True)
+            return
+        promo.is_active = not promo.is_active
+        await session.commit()
+        await callback.answer("Статус изменён")
+        await callback.message.edit_text(
+            f"🔑 <b>{promo.code}</b>\nНаграда: {promo.reward_points} 🪙\nСтатус: {'✅ активен' if promo.is_active else '⏸ выключен'}",
+            parse_mode="HTML",
+            reply_markup=admin_promo_view_keyboard(promo.id, promo.is_active),
+        )
+
+
+@router.callback_query(F.data.startswith("adm_promo:users:"))
+async def adm_promo_users(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoActivation, User
+        acts = (await session.execute(
+            select(AdminPromoActivation, User)
+            .join(User, User.id == AdminPromoActivation.user_id)
+            .where(AdminPromoActivation.promo_id == promo_id)
+        )).all()
+
+        if not acts:
+            await callback.answer("Никто не активировал", show_alert=True)
+            return
+
+        lines = ["👥 <b>Активировали:</b>"]
+        for a, u in acts:
+            uname = f"@{u.username}" if u.username else f"id{u.id}"
+            lines.append(f"• {uname} — {a.activated_at.strftime('%d.%m %H:%M')}")
+        await callback.answer()
+        await callback.message.answer("\n".join(lines), parse_mode="HTML")
+Важно: в этот код нужно добавить обработчик создания через кнопку adm_promo:create, но для простоты можно использовать уже существующую команду /createpromo. Если хотите создавать через кнопки, я могу дописать FSM.
+
+3. Что проверить
+/rewards → «Очки приглашённому» → измените значение. Проверьте, что при следующей активации промокода друг получает новую сумму.
+
+/promos → должен показать список созданных промокодов (если создавали через /createpromo).
+
+Нажмите на промокод → откроется меню с кнопками «Изменить награду», «Изменить лимит», «Вкл/выкл», «Кто активировал».
+
+Попробуйте изменить награду, лимит, деактивировать — всё должно сохраняться.
+
+Следующий шаг после проверки: рекламные ссылки и аналитика (Deep Linking). Скажите, когда будете готовы.
+
+Всё исправно работает, но после ввода админского промо появляется ошибка, и так-же при копировании личного пригласительного промо
+
+GET /tasks 200 in 13ms (next.js: 1.2ms, application-code: 12ms)
+ GET /profile 200 in 12ms (next.js: 1.0ms, application-code: 11ms)
+[browser] ⨯ unhandledRejection: NotAllowedError: Failed to execute 'writeText' on 'Clipboard': Document is not focused.
+    at copyPromo (src/app/profile/page.tsx:86:25)
+  84 |   const copyPromo = () => {
+  85 |     if (!promo) return;
+> 86 |     navigator.clipboard.writeText(promo.code);
+     |                         ^
+  87 |     setCopied(true);
+  88 |     setTimeout(() => setCopied(false), 2000);
+  89 |   };
+ GET /leaderboard 200 in 15ms (next.js: 1.1ms, application-code: 14ms)
+ GET /profile 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+ GET /tasks 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+ GET /profile 200 in 10ms (next.js: 1.0ms, application-code: 9ms)
+ GET /tasks 200 in 11ms (next.js: 0.9ms, application-code: 10ms)
+ GET /profile 200 in 11ms (next.js: 1.2ms, application-code: 10ms)
+ GET /tasks 200 in 14ms (next.js: 1.0ms, application-code: 13ms)
+ GET /profile 200 in 11ms (next.js: 1.1ms, application-code: 10ms)
+Обе проблемы связаны с особенностями работы Telegram WebApp и браузера. Давайте починим.
+
+1. Ошибка при копировании промокода (Document is not focused)
+Это ограничение безопасности браузера. Когда Mini App открывается, оно не всегда получает фокус, и браузер блокирует доступ к буферу обмена.
+
+Решение: добавить копирование через старое API (document.execCommand), которое работает в Telegram. Замените функцию copyPromo в profile/page.tsx:
+
+tsx
+  const copyPromo = () => {
+    if (!promo) return;
+    
+    // Способ 1: современный API (если сработает)
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(promo.code).catch(() => {
+        fallbackCopy(promo.code);
+      });
+    } else {
+      fallbackCopy(promo.code);
+    }
+  };
+
+  const fallbackCopy = (text: string) => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-9999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand("copy");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      alert("Не удалось скопировать. Ваш код: " + text);
+    }
+    document.body.removeChild(textArea);
+  };
+2. Ошибка после активации админского промокода
+В логе нет текста ошибки (только GET /tasks 200), но скорее всего проблема в том, что после активации кода мы обновляем профиль, а в ответе с бэкенда приходит не то, что ожидает фронтенд.
+
+Найдите в profile/page.tsx функцию handleActivatePromo. Скорее всего, там вы показываете alert(res.message), но если бэкенд вернул ошибку (например, 400 Bad Request), фронтенд выкинет исключение в catch и покажет его через alert.
+
+Чтобы понять точную причину, нажмите на ошибку в браузере (F12 → Console) и пришлите текст из GET /api/webapp/activate_promo (вкладка Network).
+
+Возможные причины:
+
+Бэкенд (Python) упал с ошибкой (например, AttributeError на поле points_referral_invited, которое мы не добавили в БД — проверьте, есть ли оно в activity_reward_config).
+
+В api.ts метод activatePromo не отправляет initData — проверьте, что там есть body: JSON.stringify({ initData: getInitData(), code }).
+
+Проверьте БД (Windows):
+
+powershell
+docker exec -it casebot-db psql -U casebot -d casebot -c "SELECT points_referral_invited FROM activity_reward_config LIMIT 1;"
+Если ошибка column does not exist — выполните:
+
+powershell
+docker exec -it casebot-db psql -U casebot -d casebot -c "ALTER TABLE activity_reward_config ADD COLUMN IF NOT EXISTS points_referral_invited INTEGER NOT NULL DEFAULT 10;"
+Проверьте логи бэкенда (окно uvicorn): при попытке активации там должен быть трейсбек, если он падает. Пришлите его.
+
+Что сделать:
+
+Замените copyPromo в профиле (п.1).
+
+Пришлите текст ошибки из консоли браузера при вводе админского промокода (если не заработает после миграции БД).
+
+Всё исправно работает, уже осталось мало today quota remaining, нужно успеть сделать функционал реферальной ссылки администратора для отслеживания трафика, давай все оставшиеся силы бросим на это.
+Отлично, давайте сделаем рекламные ссылки и базовую аналитику. Мы уже создали таблицу ad_campaigns, теперь нужен код для её использования.
+
+1. Бэкенд: обработка перехода и API
+Файл: backend/bot/handlers.py — в функции cmd_start_deeplink уже есть блок, который обрабатывает параметр ad_. Убедитесь, что он на месте (я присылал его ранее):
+
+python
+        # Рекламные ссылки
+        if command.args and command.args.startswith("ad_"):
+            param = command.args[3:]
+            from db.models import AdCampaign
+            from sqlalchemy import update as sa_update
+            campaign = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+            if campaign:
+                await session.execute(sa_update(AdCampaign).where(AdCampaign.id == campaign.id).values(clicks=AdCampaign.clicks + 1))
+Файл: backend/api/routes.py — добавьте эндпоинт для получения статистики (для удобства, если захотите смотреть не только в боте):
+
+python
+@router.get("/ad_stats/{campaign_id}")
+async def get_ad_stats(campaign_id: int, session: AsyncSession = Depends(get_session)):
+    from db.models import AdCampaign
+    campaign = await session.get(AdCampaign, campaign_id)
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Кампания не найдена")
+    
+    return {
+        "id": campaign.id,
+        "name": campaign.name,
+        "start_param": campaign.start_param,
+        "clicks": campaign.clicks,
+        "starts": campaign.starts,
+        "created_at": campaign.created_at,
+    }
+2. Бот: управление рекламными ссылками
+Добавьте новую команду /ads и обработчики (в конец handlers.py):
+
+python
+# ---------- Рекламные ссылки ----------
+
+from bot.states import AdCampaignStates
+from bot.keyboards import ad_campaigns_keyboard, ad_campaign_view_keyboard
+
+@router.message(Command("ads"))
+async def cmd_ads(message: Message):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            return
+        
+        from db.models import AdCampaign
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        
+        text = "📢 <b>Рекламные кампании</b>\n\n"
+        if not campaigns:
+            text += "Пока нет кампаний. Создайте первую кнопкой ниже."
+        
+        await message.answer(text, parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
+
+
+@router.callback_query(F.data == "ad:list")
+async def ad_list(callback: CallbackQuery):
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        await callback.answer()
+        await callback.message.edit_text("📢 <b>Рекламные кампании</b>", parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
+
+
+@router.callback_query(F.data == "ad:create")
+async def ad_create(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(AdCampaignStates.create_name)
+    await callback.answer()
+    await callback.message.answer("Введите название рекламной кампании (например, 'Telegram-канал CS2'):\n\n/cancel — отмена")
+
+
+@router.message(AdCampaignStates.create_name)
+async def ad_create_name(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    name = (message.text or "").strip()
+    if not name: 
+        await message.answer("Название не может быть пустым")
+        return
+    await state.update_data(ad_name=name)
+    await state.set_state(AdCampaignStates.create_param)
+    await message.answer("Введите уникальный параметр (латиница, цифры, _ — до 32 символов):\nНапример: tg_cs2_01")
+
+
+@router.message(AdCampaignStates.create_param)
+async def ad_create_param(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    param = (message.text or "").strip().lower()
+    if not re.match(r'^[a-z0-9_]{1,32}$', param):
+        await message.answer("Недопустимые символы. Используйте a-z, 0-9, _ (до 32 символов)")
+        return
+    
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        existing = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+        if existing:
+            await message.answer("Такой параметр уже существует. Введите другой.")
+            return
+        
+        data = await state.get_data()
+        campaign = AdCampaign(name=data["ad_name"], start_param=param)
+        session.add(campaign)
+        await session.commit()
+        
+        bot_username = (await message.bot.me()).username
+        link = f"https://t.me/{bot_username}?start=ad_{param}"
+        
+        await message.answer(
+            f"✅ Кампания создана!\n\n"
+            f"Название: {campaign.name}\n"
+            f"Ссылка:\n<code>{link}</code>\n\n"
+            f"Скопируйте и разместите.",
+            parse_mode="HTML"
+        )
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("ad:view:"))
+async def ad_view(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        
+        bot_username = (await callback.bot.me()).username
+        link = f"https://t.me/{bot_username}?start=ad_{campaign.start_param}"
+        
+        text = (
+            f"📢 <b>{campaign.name}</b>\n"
+            f"Параметр: <code>{campaign.start_param}</code>\n"
+            f"Ссылка:\n<code>{link}</code>\n\n"
+            f"Переходов (клики): {campaign.clicks}\n"
+            f"Запусков /start: {campaign.starts}\n"
+            f"Создана: {campaign.created_at.strftime('%d.%m.%Y')}"
+        )
+        await callback.answer()
+        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=ad_campaign_view_keyboard(campaign.id))
+
+
+@router.callback_query(F.data.startswith("ad:toggle:"))
+async def ad_toggle(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        campaign.is_active = not campaign.is_active
+        await session.commit()
+        await callback.answer("Статус изменён")
+        await ad_view(callback) # Перерисовываем
+
+
+@router.callback_query(F.data.startswith("ad:delete:"))
+async def ad_delete(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        await session.delete(campaign)
+        await session.commit()
+        await callback.answer("Удалена")
+        await callback.message.answer("🗑 Кампания удалена.")
+        # Возвращаемся к списку
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        await callback.message.answer("📢 <b>Рекламные кампании</b>", parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
+3. Клавиатуры
+Файл: backend/bot/keyboards.py — добавьте:
+
+python
+def ad_campaigns_keyboard(campaigns: list) -> InlineKeyboardMarkup:
+    rows = []
+    for c in campaigns:
+        status = "✅" if c.is_active else "⏸"
+        rows.append([InlineKeyboardButton(text=f"{status} {c.name} ({c.start_param})", callback_data=f"ad:view:{c.id}")])
+    rows.append([InlineKeyboardButton(text="➕ Создать кампанию", callback_data="ad:create")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def ad_campaign_view_keyboard(campaign_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔗 Показать ссылку", callback_data=f"ad:link:{campaign_id}")],
+        [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"ad:delete:{campaign_id}")],
+        [InlineKeyboardButton(text="↩️ Назад", callback_data="ad:list")],
+    ])
+4. Состояния
+Файл: backend/bot/states.py — добавьте:
+
+python
+class AdCampaignStates(StatesGroup):
+    create_name = State()
+    create_param = State()
+5. Не забыть про /start!
+Чтобы отслеживать переходы по рекламным ссылкам, необходимо обновить обработчик cmd_start_deeplink. Важно: в данный момент в коде там уже есть блок для ad_, но он только увеличивает clicks (если ссылка активна). Давайте убедимся, что он работает, и добавим starts (запуски).
+
+Найдите в handlers.py функцию cmd_start_deeplink и убедитесь, что там есть этот блок (или добавьте его):
+
+python
+        # Рекламные ссылки
+        if command.args and command.args.startswith("ad_"):
+            param = command.args[3:]
+            from db.models import AdCampaign
+            from sqlalchemy import update as sa_update
+            campaign = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+            if campaign:
+                await session.execute(sa_update(AdCampaign).where(AdCampaign.id == campaign.id).values(starts=AdCampaign.starts + 1))
+(Используем starts, а не clicks — потому что clicks считает все переходы, а starts именно запуски бота).
+
+Что сделать прямо сейчас (для теста)
+Вставьте все куски кода.
+
+Перезапустите uvicorn.
+
+В боте /ads → «Создать кампанию» → введите название и параметр (например, test).
+
+Скопируйте ссылку вида https://t.me/ваш_бот?start=ad_test.
+
+Перейдите по ней с другого аккаунта (или откройте в браузере).
+
+Бот должен ответить /start (как обычно).
+
+Снова откройте /ads → ваша кампания → там должно быть starts: 1.
+
+Если это работает — вы готовы к отслеживанию рекламы. Если что-то падает — пришлите лог.
+
+2026-12-02 15:06:06 | INFO     | logging_setup | Logging initialized → C:\Users\Admin\Desktop\osot\case-bot\backend\logs\bot.log
+INFO:     Started server process [39736]
+INFO:     Waiting for application startup.
+ADMIN_IDS применены: [965425988]
+2026-12-02 15:06:08 | INFO     | apscheduler.scheduler | Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-12-02 15:06:08 | INFO     | apscheduler.scheduler | Added job "tick" to job store "default"
+2026-12-02 15:06:08 | INFO     | apscheduler.scheduler | Scheduler started
+[scheduler] started
+2026-12-02 15:06:08 | INFO     | aiogram.dispatcher | Start polling
+INFO:     Application startup complete.
+2026-12-02 15:06:09 | INFO     | aiogram.dispatcher | Run polling for bot @dggcxd_casebot id=8952387426 - 'dggcxd_casebot'
+2026-12-02 15:06:11 | INFO     | aiogram.event | Update id=209190328 is handled. Duration 891 ms by bot id=8952387426
+2026-12-02 15:06:12 | INFO     | aiogram.event | Update id=209190329 is handled. Duration 483 ms by bot id=8952387426
+2026-12-02 15:06:14 | INFO     | aiogram.event | Update id=209190330 is handled. Duration 250 ms by bot id=8952387426
+2026-12-02 15:06:15 | INFO     | aiogram.event | Update id=209190331 is not handled. Duration 15 ms by bot id=8952387426
+2026-12-02 15:06:15 | ERROR    | aiogram.event | Cause exception while process update id=209190331 by bot id=8952387426
+NameError: name 're' is not defined
+Traceback (most recent call last):
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\dispatcher.py", line 321, in _process_update
+    response = await self.feed_update(bot, update, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\dispatcher.py", line 164, in feed_update
+    response = await self.update.wrap_outer_middleware(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\middlewares\error.py", line 27, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\middlewares\user_context.py", line 58, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\fsm\middleware.py", line 43, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\event\telegram.py", line 126, in trigger
+    return await wrapped_inner(event, kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\event\handler.py", line 71, in call
+    return await wrapped()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\dispatcher.py", line 284, in _listen_update
+    return await self.propagate_event(update_type=update_type, event=event, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 172, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\bot\middlewares.py", line 188, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\bot\middlewares.py", line 169, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\bot\middlewares.py", line 30, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 164, in _wrapped
+    return await self._propagate_event(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 200, in _propagate_event
+    response = await router.propagate_event(update_type=update_type, event=event, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 172, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 164, in _wrapped
+    return await self._propagate_event(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\router.py", line 192, in _propagate_event
+    response = await observer.trigger(event, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\event\telegram.py", line 126, in trigger
+    return await wrapped_inner(event, kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\bot\middlewares.py", line 98, in __call__
+    return await handler(event, data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\venv\Lib\site-packages\aiogram\dispatcher\event\handler.py", line 71, in call
+    return await wrapped()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Desktop\osot\case-bot\backend\bot\handlers.py", line 3763, in ad_create_param
+    if not re.match(r'^[a-z0-9_]{1,32}$', param):
+           ^^
+NameError: name 're' is not defined. Did you forget to import 're'

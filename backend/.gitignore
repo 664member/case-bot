@@ -8,3 +8,8 @@ webapp/.next/
 webapp/.env.local
 .vscode/
 *.log
+backup.sql
+casebot.tar.gz
+*.backup
+scheduler.py
+tournament_service.py

@@ -117,7 +117,11 @@ def activity_config_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="🔁 Дубликаты (вкл/выкл)", callback_data="actcfg:block_duplicate_comments")],
         [InlineKeyboardButton(text="📢 Очки за подписку", callback_data="actcfg:points_subscription")],
         [InlineKeyboardButton(text="👥 Очки за реферала", callback_data="actcfg:points_referral")],
+        [InlineKeyboardButton(text="👥 Очки приглашённому", callback_data="actcfg:points_referral_invited")],
         [InlineKeyboardButton(text="🎯 Реферал: после действия (вкл/выкл)", callback_data="actcfg:referral_requires_action")],
+        [InlineKeyboardButton(text="🎁 Начальная награда за день", callback_data="actcfg:daily_base_reward")],
+        [InlineKeyboardButton(text="🎁 Бонус за следующий день", callback_data="actcfg:daily_streak_bonus")],
+        [InlineKeyboardButton(text="🎁 Макс. длина серии", callback_data="actcfg:daily_max_streak")],
     ])
 
 def limited_case_keyboard() -> InlineKeyboardMarkup:
@@ -138,3 +142,41 @@ def cases_sort_keyboard(current: str) -> InlineKeyboardMarkup:
         prefix = "✅ " if key == current else ""
         rows.append([InlineKeyboardButton(text=prefix + label, callback_data=f"sort:set:{key}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_promos_keyboard(promos: list) -> InlineKeyboardMarkup:
+    rows = []
+    for p in promos:
+        status = "✅" if p.is_active else "⏸"
+        label = f"{status} {p.code} — {p.reward_points} 🪙 ({p.current_uses}/{p.max_uses or '∞'})"
+        rows.append([InlineKeyboardButton(text=label, callback_data=f"adm_promo:view:{p.id}")])
+    rows.append([InlineKeyboardButton(text="➕ Создать промокод", callback_data="adm_promo:create")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_promo_view_keyboard(promo_id: int, is_active: bool) -> InlineKeyboardMarkup:
+    toggle_text = "⏸ Деактивировать" if is_active else "▶️ Активировать"
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✏️ Изменить награду", callback_data=f"adm_promo:edit_reward:{promo_id}")],
+        [InlineKeyboardButton(text="✏️ Изменить лимит", callback_data=f"adm_promo:edit_limit:{promo_id}")],
+        [InlineKeyboardButton(text=toggle_text, callback_data=f"adm_promo:toggle:{promo_id}")],
+        [InlineKeyboardButton(text="📊 Кто активировал", callback_data=f"adm_promo:users:{promo_id}")],
+        [InlineKeyboardButton(text="↩️ Назад", callback_data="adm_promo:list")],
+    ])
+
+
+def ad_campaigns_keyboard(campaigns: list) -> InlineKeyboardMarkup:
+    rows = []
+    for c in campaigns:
+        status = "✅" if c.is_active else "⏸"
+        rows.append([InlineKeyboardButton(text=f"{status} {c.name} ({c.start_param})", callback_data=f"ad:view:{c.id}")])
+    rows.append([InlineKeyboardButton(text="➕ Создать кампанию", callback_data="ad:create")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def ad_campaign_view_keyboard(campaign_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔗 Показать ссылку", callback_data=f"ad:link:{campaign_id}")],
+        [InlineKeyboardButton(text="🗑 Удалить", callback_data=f"ad:delete:{campaign_id}")],
+        [InlineKeyboardButton(text="↩️ Назад", callback_data="ad:list")],
+    ])

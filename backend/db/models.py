@@ -196,6 +196,7 @@ class ActivityRewardConfig(Base):
     points_comment: Mapped[int] = mapped_column(Integer, default=2)
     points_subscription: Mapped[int] = mapped_column(Integer, default=30)
     points_referral: Mapped[int] = mapped_column(Integer, default=20)
+    points_referral_invited: Mapped[int] = mapped_column(Integer, default=10)
 
     daily_limit_comment: Mapped[int] = mapped_column(Integer, default=10)
     min_comment_length: Mapped[int] = mapped_column(Integer, default=15)
@@ -218,3 +219,72 @@ class ActivityRewardConfig(Base):
 
     stattrak_chance: Mapped[int] = mapped_column(Integer, default=10)
     stattrak_multiplier: Mapped[float] = mapped_column(Float, default=2.0)
+
+    daily_base_reward: Mapped[int] = mapped_column(Integer, default=10)
+    daily_streak_bonus: Mapped[int] = mapped_column(Integer, default=5)
+    daily_max_streak: Mapped[int] = mapped_column(Integer, default=5)
+
+
+
+class UserPromoCode(Base):
+    """Персональные пригласительные промокоды."""
+    __tablename__ = "user_promo_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PromoActivation(Base):
+    """История активаций персональных промокодов."""
+    __tablename__ = "promo_activations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code_id: Mapped[int] = mapped_column(ForeignKey("user_promo_codes.id"), nullable=False)
+    inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    invited_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, unique=True)  # один раз за всё время
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AdminPromoCode(Base):
+    """Административные промокоды."""
+    __tablename__ = "admin_promo_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    reward_points: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_uses: Mapped[int] = mapped_column(Integer, default=0)  # 0 = без лимита
+    current_uses: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by: Mapped[int] = mapped_column(BigInteger)
+
+
+class AdminPromoActivation(Base):
+    """Кто активировал админский промокод."""
+    __tablename__ = "admin_promo_activations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    promo_id: Mapped[int] = mapped_column(ForeignKey("admin_promo_codes.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("promo_id", "user_id", name="uq_admin_promo_user"),)
+
+
+class AdCampaign(Base):
+    """Рекламные ссылки для аналитики."""
+    __tablename__ = "ad_campaigns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    start_param: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)  # переходы по ссылке
+    starts: Mapped[int] = mapped_column(Integer, default=0)   # /start с параметром
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)

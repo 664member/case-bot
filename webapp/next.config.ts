@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["interested-dimensions-appropriations-compile.trycloudflare.com"],
+  allowedDevOrigins: ["pepper-tires-comparisons-isp.trycloudflare.com"],
   devIndicators: false,
   async rewrites() {
     return [

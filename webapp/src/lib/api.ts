@@ -34,6 +34,11 @@ export interface ApiProfile {
   best_drop_name: string | null;
 }
 
+export interface ApiPromoInfo {
+  code: string;
+  invited_count: number;
+}
+
 export interface ApiDrop {
   id: number;
   username: string;
@@ -200,6 +205,9 @@ export const api = {
     }),
   getTournament: () =>
     get<{ tournaments: ApiTournament[] }>("/api/webapp/tournament").then((r) => r.tournaments),
+
+  getPromo: () => post<ApiPromoInfo>("/api/webapp/get_promo", { initData: getInitData() }),
+  activatePromo: (code: string) => post<{ ok: boolean; message: string }>("/api/webapp/activate_promo", { initData: getInitData(), code }),
   
   getTasks: () =>
     post<ApiTasks>("/api/webapp/tasks", { initData: getInitData() }),

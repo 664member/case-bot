@@ -58,3 +58,14 @@ class RulesStates(StatesGroup):
 class WipeBalanceStates(StatesGroup):
     waiting_new_value = State()
     confirm = State()
+
+class AdminPromoStates(StatesGroup):
+    create_code = State()
+    create_reward = State()
+    create_limit = State()
+    edit_reward = State()
+    edit_limit = State()
+
+class AdCampaignStates(StatesGroup):
+    create_name = State()
+    create_param = State()

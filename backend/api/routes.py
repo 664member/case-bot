@@ -233,8 +233,16 @@ async def daily_bonus(payload: DailyBonusPayload, session: AsyncSession = Depend
     else:
         stats.streak_days = 1
 
-    base = 10
-    streak_bonus = min(stats.streak_days * 5, 50)
+    from db.models import ActivityRewardConfig
+    cfg = (await session.execute(
+        select(ActivityRewardConfig).where(ActivityRewardConfig.season_id == season.id)
+    )).scalar_one_or_none()
+    base = cfg.daily_base_reward if cfg else 10
+    bonus_per_day = cfg.daily_streak_bonus if cfg else 5
+    max_streak = cfg.daily_max_streak if cfg else 5
+
+    effective_streak = min(stats.streak_days, max_streak)
+    streak_bonus = (effective_streak - 1) * bonus_per_day if effective_streak > 0 else 0
     reward = base + streak_bonus
 
     stats.points_balance += reward
@@ -725,3 +733,124 @@ async def claim_subscription(payload: ProfilePayload, session: AsyncSession = De
     await session.commit()
 
     return {"awarded": awarded > 0, "points": awarded}
+
+
+
+
+from db.models import UserPromoCode, PromoActivation, AdminPromoCode, AdminPromoActivation
+
+@router.post("/get_promo")
+async def get_user_promo(payload: ProfilePayload, session: AsyncSession = Depends(get_session)):
+    user_data = verify_init_data(payload.initData)
+    user, season, _ = await get_or_create_user_and_season(session, user_data)
+
+    # Ищем или создаем промокод
+    promo = (await session.execute(
+        select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+    )).scalar_one_or_none()
+
+    if not promo:
+        import secrets
+        import string
+        alphabet = string.ascii_uppercase + string.digits
+        while True:
+            code = ''.join(secrets.choice(alphabet) for _ in range(8))
+            if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                break
+        promo = UserPromoCode(user_id=user.id, code=code)
+        session.add(promo)
+        await session.commit()
+    
+    # Считаем, сколько людей пришло по этому коду
+    invited_count = (await session.execute(
+        select(func.count(PromoActivation.id)).where(PromoActivation.code_id == promo.id)
+    )).scalar_one()
+
+    return {
+        "code": promo.code,
+        "invited_count": invited_count,
+    }
+
+
+class ActivatePromoPayload(BaseModel):
+    initData: str
+    code: str
+
+@router.post("/activate_promo")
+async def activate_promo(payload: ActivatePromoPayload, session: AsyncSession = Depends(get_session)):
+    user_data = verify_init_data(payload.initData)
+    user, season, stats = await get_or_create_user_and_season(session, user_data)
+    code_input = payload.code.strip().upper()
+
+    if not code_input:
+        raise HTTPException(status_code=400, detail="Введите промокод")
+
+    # 1. Проверка персонального промокода
+    promo = (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code_input))).scalar_one_or_none()
+    if promo:
+        if promo.user_id == user.id:
+            raise HTTPException(status_code=400, detail="❌ Нельзя активировать свой промокод")
+        
+        already = (await session.execute(select(PromoActivation).where(PromoActivation.invited_id == user.id))).scalar_one_or_none()
+        if already:
+            raise HTTPException(status_code=400, detail="❌ Вы уже активировали пригласительный промокод")
+        
+        from services.activity_service import get_or_create_config
+        cfg = await get_or_create_config(session, season.id)
+        
+        inviter_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == promo.user_id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+        if inviter_stats: inviter_stats.points_balance += cfg.points_referral
+        if stats: stats.points_balance += cfg.points_referral_invited
+        
+        session.add(PromoActivation(code_id=promo.id, inviter_id=promo.user_id, invited_id=user.id))
+        session.add(PointTransaction(season_id=season.id, user_id=promo.user_id, amount=cfg.points_referral, source="referral", meta={"invited_id": user.id}))
+        session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=cfg.points_referral_invited, source="referral_bonus"))
+        await session.commit()
+        return {"ok": True, "message": f"✅ Промокод активирован! Вам начислено {cfg.points_referral_invited} 🪙"}
+
+    # 2. Проверка админского промокода
+    admin_promo = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code_input, AdminPromoCode.is_active == True))).scalar_one_or_none()
+    if admin_promo:
+        if admin_promo.expires_at and admin_promo.expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=400, detail="❌ Промокод истёк")
+        if admin_promo.max_uses > 0 and admin_promo.current_uses >= admin_promo.max_uses:
+            raise HTTPException(status_code=400, detail="❌ Лимит активаций исчерпан")
+        
+        already = (await session.execute(select(AdminPromoActivation).where(AdminPromoActivation.promo_id == admin_promo.id, AdminPromoActivation.user_id == user.id))).scalar_one_or_none()
+        if already:
+            raise HTTPException(status_code=400, detail="❌ Вы уже активировали этот промокод")
+        
+        from sqlalchemy import update as sa_update
+        # Атомарное обновление (защита от одновременных запросов)
+        result = await session.execute(
+            sa_update(AdminPromoCode)
+            .where(AdminPromoCode.id == admin_promo.id, AdminPromoCode.current_uses < AdminPromoCode.max_uses if admin_promo.max_uses > 0 else True)
+            .values(current_uses=AdminPromoCode.current_uses + 1)
+        )
+        if result.rowcount == 0 and admin_promo.max_uses > 0:
+            raise HTTPException(status_code=400, detail="❌ Лимит активаций исчерпан (одновременный запрос)")
+            
+        if stats: stats.points_balance += admin_promo.reward_points
+        session.add(AdminPromoActivation(promo_id=admin_promo.id, user_id=user.id))
+        session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=admin_promo.reward_points, source="admin_promo"))
+        await session.commit()
+        return {"ok": True, "message": f"✅ Промокод активирован! Вам начислено {admin_promo.reward_points} 🪙"}
+
+    raise HTTPException(status_code=400, detail="❌ Промокод не найден")
+
+
+@router.get("/ad_stats/{campaign_id}")
+async def get_ad_stats(campaign_id: int, session: AsyncSession = Depends(get_session)):
+    from db.models import AdCampaign
+    campaign = await session.get(AdCampaign, campaign_id)
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Кампания не найдена")
+    
+    return {
+        "id": campaign.id,
+        "name": campaign.name,
+        "start_param": campaign.start_param,
+        "clicks": campaign.clicks,
+        "starts": campaign.starts,
+        "created_at": campaign.created_at,
+    }

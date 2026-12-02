@@ -1,5 +1,6 @@
 from datetime import datetime, timezone, timedelta
 import json
+import re
 
 from aiogram import Router, F, Bot
 from aiogram.filters import Command, CommandObject, StateFilter, CommandStart, ChatMemberUpdatedFilter, IS_NOT_MEMBER, IS_MEMBER
@@ -112,6 +113,22 @@ async def cmd_start_deeplink(message: Message, command: CommandObject, state: FS
             user.username = tg_user.username
             user.first_name = tg_user.first_name
 
+        # Генерация промокода
+        from db.models import UserPromoCode
+        existing_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+        )).scalar_one_or_none()
+        if not existing_promo:
+            import secrets
+            import string
+            alphabet = string.ascii_uppercase + string.digits
+            while True:
+                code = ''.join(secrets.choice(alphabet) for _ in range(8))
+                if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                    break
+            session.add(UserPromoCode(user_id=user.id, code=code))
+
+        # Реферальная логика по deep-link (старая, для совместимости)
         if command.args and command.args.startswith("ref_"):
             try:
                 referrer_id = int(command.args[4:])
@@ -127,6 +144,16 @@ async def cmd_start_deeplink(message: Message, command: CommandObject, state: FS
                 cfg = await get_or_create_config(session, season.id)
                 if not cfg.referral_requires_action:
                     await reward_referral(session, season.id, user.referred_by, tg_user.id)
+        
+        # Рекламные ссылки
+        if command.args and command.args.startswith("ad_"):
+            param = command.args[3:]
+            from db.models import AdCampaign
+            from sqlalchemy import update as sa_update
+            campaign = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+            if campaign:
+                await session.execute(sa_update(AdCampaign).where(AdCampaign.id == campaign.id).values(clicks=AdCampaign.clicks + 1))
+
         await session.commit()
 
     await cmd_help(message)
@@ -146,13 +173,27 @@ async def cmd_start(message: Message, state: FSMContext):
             user.username = tg_user.username
             user.first_name = tg_user.first_name
 
+        # Генерация промокода
+        from db.models import UserPromoCode
+        existing_promo = (await session.execute(
+            select(UserPromoCode).where(UserPromoCode.user_id == user.id)
+        )).scalar_one_or_none()
+        if not existing_promo:
+            import secrets
+            import string
+            alphabet = string.ascii_uppercase + string.digits
+            while True:
+                code = ''.join(secrets.choice(alphabet) for _ in range(8))
+                if not (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code))).scalar_one_or_none():
+                    break
+            session.add(UserPromoCode(user_id=user.id, code=code))
+
         season = await get_active_season(session)
         if season:
             await reward_subscription(session, season.id, tg_user.id)
         await session.commit()
 
     await cmd_help(message)
-
 
 @router.message(Command("help"))
 async def cmd_help(message: Message):
@@ -1710,6 +1751,7 @@ async def cmd_rewards(message: Message, state: FSMContext):
             return
         cfg = await get_or_create_config(session, season.id)
         await session.commit()
+        
         text = (
             "⚙️ <b>Настройка наград за активности</b>\n\n"
             f"💬 Комментарий: {cfg.points_comment} очков\n"
@@ -1717,13 +1759,13 @@ async def cmd_rewards(message: Message, state: FSMContext):
             f"мин. длина {cfg.min_comment_length}, "
             f"дубликаты {'блок' if cfg.block_duplicate_comments else 'разрешены'}\n"
             f"📢 Подписка: {cfg.points_subscription} очков (однократно)\n"
-            f"👥 Реферал: {cfg.points_referral} очков (однократно, "
-            f"{'после действия' if cfg.referral_requires_action else 'сразу'})\n\n"
+            f"👥 Реферал (владельцу): {cfg.points_referral} очков\n"
+            f"👥 Реферал (приглашённому): {cfg.points_referral_invited} очков\n"
+            f"🎁 Ежедневный бонус: {cfg.daily_base_reward} + {cfg.daily_streak_bonus} за день (макс. серия {cfg.daily_max_streak})\n\n"
             "Выберите, что изменить:"
         )
         await message.answer(text, parse_mode="HTML", reply_markup=activity_config_keyboard())
         await state.update_data(cfg_season_id=season.id)
-
 
 @router.callback_query(F.data.startswith("actcfg:"))
 async def actcfg_edit(callback: CallbackQuery, state: FSMContext):
@@ -1766,13 +1808,18 @@ async def actcfg_edit(callback: CallbackQuery, state: FSMContext):
 
     await state.set_state(ActivityConfigStates.edit_value)
     await callback.answer()
+    
     labels = {
         "points_comment": "очки за комментарий (≥ 0)",
         "points_subscription": "очки за подписку (≥ 0)",
-        "points_referral": "очки за реферала (≥ 0)",
+        "points_referral": "очки за реферала владельцу (≥ 0)",
+        "points_referral_invited": "очки за реферала приглашённому (≥ 0)",
         "daily_limit_comment": "дневной лимит комментариев (0 = без лимита)",
         "min_comment_length": "мин. длина комментария (≥ 1)",
         "comment_cooldown_seconds": "кулдаун между комментариями, сек (0 = без)",
+        "daily_base_reward": "начальная награда за день (≥ 0)",
+        "daily_streak_bonus": "бонус за каждый следующий день (≥ 0)",
+        "daily_max_streak": "макс. длина серии (≥ 1)",
     }
     await callback.message.answer(
         f"Введите новое значение: {labels.get(field, field)}\n\n/cancel — отмена"
@@ -3378,3 +3425,424 @@ async def sort_set(callback: CallbackQuery):
             parse_mode="HTML",
             reply_markup=cases_sort_keyboard(new_sort),
         )
+
+
+@router.message(Command("redeem"))
+async def cmd_redeem(message: Message, command: CommandObject):
+    if not command.args:
+        await message.answer("Введите промокод: /redeem КОД")
+        return
+    code_input = command.args.strip().upper()
+
+    async with SessionLocal() as session:
+        user = await session.get(User, message.from_user.id)
+        if not user:
+            await message.answer("Сначала /start")
+            return
+
+        # 1. Проверка персонального
+        from db.models import UserPromoCode, PromoActivation, AdminPromoCode, AdminPromoActivation
+        promo = (await session.execute(select(UserPromoCode).where(UserPromoCode.code == code_input))).scalar_one_or_none()
+        if promo:
+            if promo.user_id == user.id:
+                await message.answer("❌ Нельзя активировать свой промокод")
+                return
+            already = (await session.execute(select(PromoActivation).where(PromoActivation.invited_id == user.id))).scalar_one_or_none()
+            if already:
+                await message.answer("❌ Вы уже активировали пригласительный промокод")
+                return
+            # Начисление
+            from services.activity_service import get_or_create_config
+            season = await get_active_season(session)
+            cfg = await get_or_create_config(session, season.id)
+            inviter_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == promo.user_id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+            invited_stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == user.id, UserSeasonStats.season_id == season.id))).scalar_one_or_none()
+            if inviter_stats: inviter_stats.points_balance += cfg.points_referral
+            if invited_stats: invited_stats.points_balance += cfg.points_referral_invited
+            session.add(PromoActivation(code_id=promo.id, inviter_id=promo.user_id, invited_id=user.id))
+            session.add(PointTransaction(season_id=season.id, user_id=promo.user_id, amount=cfg.points_referral, source="referral", meta={"invited_id": user.id}))
+            session.add(PointTransaction(season_id=season.id, user_id=user.id, amount=cfg.points_referral_invited, source="referral_bonus"))
+            await session.commit()
+            await message.answer(f"✅ Промокод активирован! Вам начислено {cfg.points_referral_invited} очков.")
+            return
+
+        # 2. Проверка админского
+        admin_promo = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code_input, AdminPromoCode.is_active == True))).scalar_one_or_none()
+        if admin_promo:
+            if admin_promo.expires_at and admin_promo.expires_at < datetime.now(timezone.utc):
+                await message.answer("❌ Промокод истёк")
+                return
+            if admin_promo.max_uses > 0 and admin_promo.current_uses >= admin_promo.max_uses:
+                await message.answer("❌ Лимит активаций исчерпан")
+                return
+            already = (await session.execute(select(AdminPromoActivation).where(AdminPromoActivation.promo_id == admin_promo.id, AdminPromoActivation.user_id == user.id))).scalar_one_or_none()
+            if already:
+                await message.answer("❌ Вы уже активировали этот промокод")
+                return
+            # Атомарное обновление
+            from sqlalchemy import update as sa_update
+            await session.execute(sa_update(AdminPromoCode).where(AdminPromoCode.id == admin_promo.id).values(current_uses=AdminPromoCode.current_uses + 1))
+            admin_promo.current_uses += 1
+            stats = (await session.execute(select(UserSeasonStats).where(UserSeasonStats.user_id == user.id, UserSeasonStats.season_id == (await get_active_season(session)).id))).scalar_one_or_none()
+            if stats: stats.points_balance += admin_promo.reward_points
+            session.add(AdminPromoActivation(promo_id=admin_promo.id, user_id=user.id))
+            session.add(PointTransaction(season_id=(await get_active_season(session)).id, user_id=user.id, amount=admin_promo.reward_points, source="admin_promo"))
+            await session.commit()
+            await message.answer(f"✅ Промокод активирован! Вам начислено {admin_promo.reward_points} очков.")
+            return
+
+        await message.answer("❌ Промокод не найден")
+
+@router.message(Command("createpromo"))
+async def cmd_createpromo(message: Message, command: CommandObject):
+    """Создать админский промокод. /createpromo КОД СУММА [ЛИМИТ]"""
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            return
+        
+        if not command.args:
+            await message.answer("Использование: /createpromo КОД ОЧКИ [ЛИМИТ]\nПример: /createpromo BONUS100 100 50")
+            return
+
+        parts = command.args.split()
+        if len(parts) < 2:
+            await message.answer("Недостаточно аргументов")
+            return
+
+        code = parts[0].strip().upper()
+        try:
+            points = int(parts[1])
+            limit = int(parts[2]) if len(parts) > 2 else 0
+            if points <= 0 or limit < 0:
+                raise ValueError
+        except ValueError:
+            await message.answer("Очки должны быть > 0, лимит >= 0")
+            return
+
+        from db.models import AdminPromoCode
+        existing = (await session.execute(select(AdminPromoCode).where(AdminPromoCode.code == code))).scalar_one_or_none()
+        if existing:
+            await message.answer("Промокод с таким кодом уже существует")
+            return
+
+        promo = AdminPromoCode(
+            code=code,
+            reward_points=points,
+            max_uses=limit,
+            created_by=message.from_user.id
+        )
+        session.add(promo)
+        await session.commit()
+        await message.answer(f"✅ Админский промокод <code>{code}</code> создан. Награда: {points} 🪙. Лимит: {limit or 'безлимит'}", parse_mode="HTML")
+
+
+# ---------- Управление админскими промокодами ----------
+
+from bot.states import AdminPromoStates
+from bot.keyboards import admin_promos_keyboard, admin_promo_view_keyboard
+
+@router.message(Command("promos"))
+async def cmd_promos(message: Message):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            await message.answer("⛔ Только для админа")
+            return
+
+        from db.models import AdminPromoCode
+        promos = (await session.execute(
+            select(AdminPromoCode).order_by(AdminPromoCode.created_at.desc())
+        )).scalars().all()
+
+        if not promos:
+            await message.answer("Промокодов пока нет. Создайте через /createpromo или кнопкой ниже.", reply_markup=admin_promos_keyboard([]))
+            return
+
+        await message.answer("📋 <b>Административные промокоды</b>", parse_mode="HTML", reply_markup=admin_promos_keyboard(promos))
+
+
+@router.callback_query(F.data == "adm_promo:list")
+async def adm_promo_list(callback: CallbackQuery):
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promos = (await session.execute(select(AdminPromoCode).order_by(AdminPromoCode.created_at.desc()))).scalars().all()
+        await callback.answer()
+        await callback.message.edit_text("📋 <b>Административные промокоды</b>", parse_mode="HTML", reply_markup=admin_promos_keyboard(promos))
+
+
+@router.callback_query(F.data.startswith("adm_promo:view:"))
+async def adm_promo_view(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, promo_id)
+        if not promo:
+            await callback.answer("Не найден", show_alert=True)
+            return
+
+        expires = promo.expires_at.strftime("%d.%m.%Y") if promo.expires_at else "бессрочно"
+        text = (
+            f"🔑 <b>{promo.code}</b>\n"
+            f"Награда: {promo.reward_points} 🪙\n"
+            f"Активаций: {promo.current_uses} / {promo.max_uses or '∞'}\n"
+            f"Срок: {expires}\n"
+            f"Статус: {'✅ активен' if promo.is_active else '⏸ выключен'}"
+        )
+        await callback.answer()
+        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=admin_promo_view_keyboard(promo.id, promo.is_active))
+
+
+@router.callback_query(F.data.startswith("adm_promo:edit_reward:"))
+async def adm_promo_edit_reward(callback: CallbackQuery, state: FSMContext):
+    promo_id = int(callback.data.split(":")[2])
+    await state.update_data(adm_promo_id=promo_id)
+    await state.set_state(AdminPromoStates.edit_reward)
+    await callback.answer()
+    await callback.message.answer("Введите новую награду (очки):\n\n/cancel — отмена")
+
+
+@router.message(AdminPromoStates.edit_reward)
+async def adm_promo_save_reward(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    try:
+        val = int((message.text or "").strip())
+        if val <= 0: raise ValueError
+    except ValueError:
+        await message.answer("Введите целое число > 0")
+        return
+
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, data["adm_promo_id"])
+        if promo:
+            promo.reward_points = val
+            await session.commit()
+            await message.answer(f"✅ Награда изменена на {val} 🪙")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("adm_promo:edit_limit:"))
+async def adm_promo_edit_limit(callback: CallbackQuery, state: FSMContext):
+    promo_id = int(callback.data.split(":")[2])
+    await state.update_data(adm_promo_id=promo_id)
+    await state.set_state(AdminPromoStates.edit_limit)
+    await callback.answer()
+    await callback.message.answer("Введите новый лимит (0 = безлимит):\n\n/cancel — отмена")
+
+
+@router.message(AdminPromoStates.edit_limit)
+async def adm_promo_save_limit(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    try:
+        val = int((message.text or "").strip())
+        if val < 0: raise ValueError
+    except ValueError:
+        await message.answer("Введите целое число ≥ 0")
+        return
+
+    data = await state.get_data()
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, data["adm_promo_id"])
+        if promo:
+            promo.max_uses = val
+            await session.commit()
+            await message.answer(f"✅ Лимит изменён на {val}")
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("adm_promo:toggle:"))
+async def adm_promo_toggle(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoCode
+        promo = await session.get(AdminPromoCode, promo_id)
+        if not promo:
+            await callback.answer("Не найден", show_alert=True)
+            return
+        promo.is_active = not promo.is_active
+        await session.commit()
+        await callback.answer("Статус изменён")
+        await callback.message.edit_text(
+            f"🔑 <b>{promo.code}</b>\nНаграда: {promo.reward_points} 🪙\nСтатус: {'✅ активен' if promo.is_active else '⏸ выключен'}",
+            parse_mode="HTML",
+            reply_markup=admin_promo_view_keyboard(promo.id, promo.is_active),
+        )
+
+
+@router.callback_query(F.data.startswith("adm_promo:users:"))
+async def adm_promo_users(callback: CallbackQuery):
+    promo_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdminPromoActivation, User
+        acts = (await session.execute(
+            select(AdminPromoActivation, User)
+            .join(User, User.id == AdminPromoActivation.user_id)
+            .where(AdminPromoActivation.promo_id == promo_id)
+        )).all()
+
+        if not acts:
+            await callback.answer("Никто не активировал", show_alert=True)
+            return
+
+        lines = ["👥 <b>Активировали:</b>"]
+        for a, u in acts:
+            uname = f"@{u.username}" if u.username else f"id{u.id}"
+            lines.append(f"• {uname} — {a.activated_at.strftime('%d.%m %H:%M')}")
+        await callback.answer()
+        await callback.message.answer("\n".join(lines), parse_mode="HTML")
+
+
+# ---------- Рекламные ссылки ----------
+
+from bot.states import AdCampaignStates
+from bot.keyboards import ad_campaigns_keyboard, ad_campaign_view_keyboard
+
+@router.message(Command("ads"))
+async def cmd_ads(message: Message):
+    async with SessionLocal() as session:
+        role = await get_role(session, message.from_user.id)
+        if not is_admin(role):
+            return
+        
+        from db.models import AdCampaign
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        
+        text = "📢 <b>Рекламные кампании</b>\n\n"
+        if not campaigns:
+            text += "Пока нет кампаний. Создайте первую кнопкой ниже."
+        
+        await message.answer(text, parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
+
+
+@router.callback_query(F.data == "ad:list")
+async def ad_list(callback: CallbackQuery):
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        await callback.answer()
+        await callback.message.edit_text("📢 <b>Рекламные кампании</b>", parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
+
+
+@router.callback_query(F.data == "ad:create")
+async def ad_create(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(AdCampaignStates.create_name)
+    await callback.answer()
+    await callback.message.answer("Введите название рекламной кампании (например, 'Telegram-канал CS2'):\n\n/cancel — отмена")
+
+
+@router.message(AdCampaignStates.create_name)
+async def ad_create_name(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    name = (message.text or "").strip()
+    if not name: 
+        await message.answer("Название не может быть пустым")
+        return
+    await state.update_data(ad_name=name)
+    await state.set_state(AdCampaignStates.create_param)
+    await message.answer("Введите уникальный параметр (латиница, цифры, _ — до 32 символов):\nНапример: tg_cs2_01")
+
+
+@router.message(AdCampaignStates.create_param)
+async def ad_create_param(message: Message, state: FSMContext):
+    if message.text == "/cancel":
+        await state.clear()
+        await message.answer("❌ Отменено")
+        return
+    param = (message.text or "").strip().lower()
+    if not re.match(r'^[a-z0-9_]{1,32}$', param):
+        await message.answer("Недопустимые символы. Используйте a-z, 0-9, _ (до 32 символов)")
+        return
+    
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        existing = (await session.execute(select(AdCampaign).where(AdCampaign.start_param == param))).scalar_one_or_none()
+        if existing:
+            await message.answer("Такой параметр уже существует. Введите другой.")
+            return
+        
+        data = await state.get_data()
+        campaign = AdCampaign(name=data["ad_name"], start_param=param)
+        session.add(campaign)
+        await session.commit()
+        
+        bot_username = (await message.bot.me()).username
+        link = f"https://t.me/{bot_username}?start=ad_{param}"
+        
+        await message.answer(
+            f"✅ Кампания создана!\n\n"
+            f"Название: {campaign.name}\n"
+            f"Ссылка:\n<code>{link}</code>\n\n"
+            f"Скопируйте и разместите.",
+            parse_mode="HTML"
+        )
+    await state.clear()
+
+
+@router.callback_query(F.data.startswith("ad:view:"))
+async def ad_view(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        
+        bot_username = (await callback.bot.me()).username
+        link = f"https://t.me/{bot_username}?start=ad_{campaign.start_param}"
+        
+        text = (
+            f"📢 <b>{campaign.name}</b>\n"
+            f"Параметр: <code>{campaign.start_param}</code>\n"
+            f"Ссылка:\n<code>{link}</code>\n\n"
+            f"Переходов (клики): {campaign.clicks}\n"
+            f"Запусков /start: {campaign.starts}\n"
+            f"Создана: {campaign.created_at.strftime('%d.%m.%Y')}"
+        )
+        await callback.answer()
+        await callback.message.edit_text(text, parse_mode="HTML", reply_markup=ad_campaign_view_keyboard(campaign.id))
+
+
+@router.callback_query(F.data.startswith("ad:toggle:"))
+async def ad_toggle(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        campaign.is_active = not campaign.is_active
+        await session.commit()
+        await callback.answer("Статус изменён")
+        await ad_view(callback) # Перерисовываем
+
+
+@router.callback_query(F.data.startswith("ad:delete:"))
+async def ad_delete(callback: CallbackQuery):
+    campaign_id = int(callback.data.split(":")[2])
+    async with SessionLocal() as session:
+        from db.models import AdCampaign
+        campaign = await session.get(AdCampaign, campaign_id)
+        if not campaign:
+            await callback.answer("Не найдена", show_alert=True)
+            return
+        await session.delete(campaign)
+        await session.commit()
+        await callback.answer("Удалена")
+        await callback.message.answer("🗑 Кампания удалена.")
+        # Возвращаемся к списку
+        campaigns = (await session.execute(select(AdCampaign).order_by(AdCampaign.created_at.desc()))).scalars().all()
+        await callback.message.answer("📢 <b>Рекламные кампании</b>", parse_mode="HTML", reply_markup=ad_campaigns_keyboard(campaigns))
